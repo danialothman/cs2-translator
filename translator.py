@@ -1,22 +1,57 @@
 """
 CS2 Real-time Voice Translator
-OpenAI Whisper API integration for speech translation
+Streaming translation over OpenAI's realtime translation WebSocket
 """
 
-import queue
-import threading
+import base64
+import json
 import logging
-from dataclasses import dataclass
-from openai import OpenAI, APIError, AuthenticationError, RateLimitError
+import queue
+import re
+import threading
+import time
+import urllib.request
+from collections import deque
+
+import websocket
 
 logger = logging.getLogger(__name__)
 
-MODEL = "whisper-1"
-REQUEST_TIMEOUT = 20.0  # seconds per attempt
-MAX_RETRIES = 2
+MODEL = "gpt-realtime-translate"
+PRICE_PER_MINUTE = 0.034  # USD, billed for all audio sent, silence included
+URL = f"wss://api.openai.com/v1/realtime/translations?model={MODEL}"
+CONNECT_TIMEOUT = 10.0  # seconds
+RECV_TIMEOUT = 1.0      # how often the reader wakes to finish a paused caption
+CLOSE_WAIT = 2.0        # seconds to wait for the server to drain on close
+RETRY_MIN = 1.0         # seconds before the first reconnect attempt
+RETRY_MAX = 30.0
+
+# The API has no "sentence finished" event, so captions are cut here.
+SENTENCE_END = ".?!。？！"
+PAUSE_SECONDS = 2.0     # no new text for this long ends the caption
+MAX_CAPTION_CHARS = 200
+# Real translations come with source-language transcript text, which arrives
+# shortly before or during the caption. Text with no transcript near it is
+# invented.
+SUPPORT_SECONDS = 8.0
+# The model sometimes transcribes a short line and never translates it. After
+# this long with no translation, the transcript goes to a text model instead.
+UNTRANSLATED_SECONDS = 3.0
+TEXT_MODEL = "gpt-6-luna"
+TEXT_URL = "https://api.openai.com/v1/responses"
+TEXT_TIMEOUT = 5.0
+TEXT_INSTRUCTIONS = (
+    "Translate this line of Counter-Strike 2 team voice chat into English. It is a "
+    "speech transcript and may contain errors. Use the game's terms: bomb, site, smoke, "
+    "flash, molotov, rush, rotate, eco, save. In Chinese, 包 is the bomb. Reply with the "
+    "English translation only. If the line is already English or means nothing, reply "
+    "with nothing."
+)
+# Audio kept while a session is connecting, so the first words are not lost.
+PENDING_SLICES = 25  # 5 s
 
 
-# Common Whisper hallucinations on silence/noise
+# Lines speech models invent over silence and noise
 HALLUCINATIONS = {
     "thank you for watching",
     "thanks for watching",
@@ -31,136 +66,387 @@ HALLUCINATIONS = {
     "the end",
 }
 
-# Languages Whisper commonly misdetects from noise
-BOGUS_LANGUAGES = {"nynorsk", "hawaiian", "maori", "haitian creole", "latin"}
 
-
-def _is_hallucination(text: str, language: str) -> bool:
-    """Check if transcription is a known Whisper hallucination."""
-    # Whisper returns bare punctuation such as ". . ." for quiet noise.
+def is_hallucination(text: str) -> bool:
+    """Check if a caption is a known invented line or has no words in it."""
     if not any(ch.isalnum() for ch in text):
         return True
-    normalized = text.lower().strip().rstrip(".!,")
-    if normalized in HALLUCINATIONS:
+    return text.lower().strip().rstrip(".!,") in HALLUCINATIONS
+
+
+class InvalidKeyError(Exception):
+    """OpenAI refused the API key."""
+
+
+# Short, common English words. A source transcript made of these is English
+# speech, which needs no caption.
+COMMON_ENGLISH = set("""
+a about all am an and are as at back be been but by can come could did do
+don't down for from get go going good got had has have he help her here him
+his how i i'm if in is it it's just know let's like look me my need nice no
+not now of off ok okay on one or our out right see she so some stop take that
+the them then there they this to up us wait was we well what when where who
+why will with yeah yes you your
+""".split())
+
+
+def is_english(source: str, caption: str) -> bool:
+    """Check if the source transcript shows the speech was already English."""
+    words = re.findall(r"[a-z']+", source.lower())
+    if not words or not source.isascii():
+        return False
+    common = sum(word in COMMON_ENGLISH for word in words)
+    # Every word, or the share of small words a full English sentence has.
+    # A few of them also exist in other languages, so short lines need all.
+    if common == len(words) or (len(words) >= 5 and common >= 0.3 * len(words)):
         return True
-    if language in BOGUS_LANGUAGES:
-        return True
-    return False
+    # The "translation" repeats the transcript word for word.
+    caption_words = set(re.findall(r"[a-z']+", caption.lower()))
+    return sum(word in caption_words for word in words) >= 0.8 * len(words)
 
 
-def make_client(api_key: str) -> OpenAI:
-    """Create the OpenAI client with the app's retry and timeout settings."""
-    # The SDK retries rate limits, 5xx and connection errors with backoff.
-    # A short timeout keeps a hung request from outliving a stopped session.
-    return OpenAI(api_key=api_key, timeout=REQUEST_TIMEOUT, max_retries=MAX_RETRIES)
+def translate_text(api_key: str, text: str) -> str | None:
+    """Translate one transcript line to English with a text model.
+
+    Returns None if the request fails or the model has nothing to say.
+    """
+    body = json.dumps({
+        "model": TEXT_MODEL,
+        "instructions": TEXT_INSTRUCTIONS,
+        "input": text,
+        "max_output_tokens": 64,
+        "reasoning": {"effort": "none"},
+        "store": False,
+    }).encode()
+    request = urllib.request.Request(TEXT_URL, data=body, headers={
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=TEXT_TIMEOUT) as response:
+            reply = json.load(response)
+    except (OSError, ValueError) as e:
+        logger.warning("Could not translate a transcript line (%s)", type(e).__name__)
+        return None
+    parts = [
+        part.get("text", "")
+        for item in reply.get("output", []) if item.get("type") == "message"
+        for part in item.get("content", []) if part.get("type") == "output_text"
+    ]
+    return "".join(parts).strip() or None
 
 
-@dataclass
-class ChunkResult:
-    """Outcome of one audio chunk.
+class CaptionBuilder:
+    """Turns a stream of translated text deltas into captions.
 
-    reason is "caption" when text should be shown, otherwise why it was dropped:
-    "empty", "hallucination" or "english". language is only known with
-    Skip English on, because only the transcription call reports it.
+    on_partial gets the caption so far each time it grows, and "" when it
+    is dropped. on_caption gets each finished caption. translate, if given,
+    turns a source transcript line into English; it is used for speech the
+    model transcribed but did not translate. Not thread-safe: one reader
+    thread owns it.
     """
 
-    text: str | None
-    reason: str
-    language: str | None = None
+    def __init__(self, on_caption: callable, on_partial: callable, clock=time.monotonic,
+                 on_filtered: callable = None, translate: callable = None):
+        self.on_caption = on_caption
+        self.on_partial = on_partial
+        self.on_filtered = on_filtered  # told each dropped caption; the evals use it
+        self.translate = translate
+        self.clock = clock
+        self.text = ""
+        self.started = 0.0
+        self.last_output = float("-inf")
+        self.inputs = deque()  # (time, delta) of recent source transcript text
+        self.untranslated = ""  # transcript text the model has not answered
+        self.shown = ""
 
+    def _show(self, text: str) -> None:
+        if text != self.shown:
+            self.shown = text
+            self.on_partial(text)
 
-def translate_chunk(client: OpenAI, wav_bytes: bytes, skip_english: bool) -> ChunkResult:
-    """Translate one WAV chunk to English and decide whether to show it.
+    def _source(self) -> str:
+        """Source transcript text from around the current caption."""
+        since = self.started - SUPPORT_SECONDS
+        return "".join(delta for at, delta in self.inputs if at >= since).strip()
 
-    API errors propagate to the caller. The evals in evals/run.py call this
-    function directly, so keep all per-chunk decisions here.
-    """
-    # Raw bytes have no read position, so every attempt sends the full chunk.
-    audio_file = ("audio.wav", wav_bytes, "audio/wav")
-    detected_lang = None
+    def _supported(self) -> bool:
+        return bool(self.inputs) and self.inputs[-1][0] >= self.started - SUPPORT_SECONDS
 
-    if skip_english:
-        # Transcribe first to detect the language
-        response = client.audio.transcriptions.create(
-            model=MODEL,
-            file=audio_file,
-            response_format="verbose_json",
-        )
-        detected_lang = getattr(response, "language", "unknown")
-        text = getattr(response, "text", "").strip()
+    def _drop(self, why: str, text: str) -> None:
+        logger.info("Filtered %s: %s", why, text)
+        if self.on_filtered:
+            self.on_filtered(text)
+        self._show("")
 
+    def add_input(self, delta: str = "") -> None:
+        """Add source-language transcript text."""
+        now = self.clock()
+        while self.inputs and self.inputs[0][0] < now - 60:
+            self.inputs.popleft()
+        self.inputs.append((now, delta))
+        # Text that arrives while the model is quiet may never be translated.
+        if self.untranslated or (not self.text and now - self.last_output > PAUSE_SECONDS):
+            self.untranslated += delta
+        if self.text:
+            self._show(self.text.strip())
+
+    def add_output(self, delta: str) -> None:
+        now = self.clock()
+        if self.text and now - self.last_output > PAUSE_SECONDS:
+            self.finish()
+        if not self.text:
+            self.started = now
+        self.untranslated = ""
+        self.text += delta
+        self.last_output = now
+        if self._supported():
+            self._show(self.text.strip())
+        stripped = self.text.rstrip()
+        ended = stripped and stripped[-1] in SENTENCE_END
+        too_long = len(self.text) >= MAX_CAPTION_CHARS and delta.startswith(" ")
+        if ended or too_long:
+            self.finish()
+
+    def tick(self) -> None:
+        """Finish the caption if the speaker has paused. Call it regularly."""
+        now = self.clock()
+        if self.text and now - self.last_output > PAUSE_SECONDS:
+            self.finish()
+        if self.untranslated and now - self.inputs[-1][0] > UNTRANSLATED_SECONDS:
+            self._translate_transcript()
+
+    def finish(self) -> None:
+        text, self.text = self.text.strip(), ""
         if not text:
-            return ChunkResult(None, "empty", detected_lang)
-        if _is_hallucination(text, detected_lang):
-            logger.info("Filtered hallucination [%s]: %s", detected_lang, text)
-            return ChunkResult(None, "hallucination", detected_lang)
-        if detected_lang == "english":
-            logger.info("Skipped (English): %s", text)
-            return ChunkResult(None, "english", detected_lang)
-        logger.info("Detected [%s]: %s", detected_lang, text)
+            return
+        if not self._supported() or is_hallucination(text):
+            self._drop("hallucination", text)
+        elif is_english(self._source(), text):
+            self._drop("English", text)
+        else:
+            logger.info("Translation: %s", text)
+            self.shown = ""  # the caption replaces the partial line
+            self.on_caption(text)
 
-    translation = client.audio.translations.create(
-        model=MODEL,
-        file=audio_file,
-        response_format="text",
-    )
-    text = translation.strip()
-    if not text:
-        return ChunkResult(None, "empty", detected_lang)
-    if not skip_english and _is_hallucination(text, ""):
-        logger.info("Filtered hallucination: %s", text)
-        return ChunkResult(None, "hallucination", detected_lang)
-    logger.info("Translation: %s", text)
-    return ChunkResult(text, "caption", detected_lang)
+    def _translate_transcript(self) -> None:
+        """Caption speech the model transcribed and then gave no translation for."""
+        source, self.untranslated = self.untranslated.strip(), ""
+        if not source or not self.translate or is_english(source, ""):
+            return
+        text = self.translate(source)
+        if not text or is_hallucination(text) or is_english(source, text):
+            return
+        logger.info("Translation (from the transcript): %s", text)
+        self.on_caption(text)
+
+
+class RealtimeEngine:
+    """Streams audio to gpt-realtime-translate for the whole session.
+
+    feed() never waits for the network to connect: while there is no open
+    session it keeps the last few seconds of audio and a background thread
+    connects. A session that
+    ends early (the server closes each one after an hour) is replaced the
+    same way, with a growing delay between failed attempts.
+
+    The model detects the spoken language itself and takes no prompt, so
+    there is no source-language or vocabulary setting to pass.
+    """
+
+    def __init__(self, api_key: str, on_caption: callable, on_partial: callable,
+                 on_event: callable = None):
+        self._api_key = api_key
+        # Told ("in" | "out", delta) for each transcript delta; the evals record them.
+        self._on_event = on_event
+        self._on_caption = on_caption
+        self._on_partial = on_partial
+        self._lock = threading.Lock()
+        self._ws = None
+        self._pending = deque(maxlen=PENDING_SLICES)
+        self._thread = None
+        self._error = None
+        self._closing = False
+        self._closed = threading.Event()
+        self._retry_delay = RETRY_MIN
+        self._next_attempt = 0.0
+
+    def feed(self, pcm: bytes) -> None:
+        """Send one slice of 24 kHz mono PCM16. Raises what the session reported."""
+        with self._lock:
+            error, self._error = self._error, None
+            ws = self._ws
+        if error:
+            raise error
+        self._pending.append(pcm)
+        if ws is None:
+            self._start_session()
+            return
+        try:
+            while self._pending:
+                ws.send(json.dumps({
+                    "type": "session.input_audio_buffer.append",
+                    "audio": base64.b64encode(self._pending[0]).decode("ascii"),
+                }))
+                self._pending.popleft()
+        except (websocket.WebSocketException, OSError):
+            # The reader thread sees the same failure and ends the session.
+            pass
+
+    def close(self) -> None:
+        """Ask the server to finish, wait briefly for its last output, then close."""
+        with self._lock:
+            self._closing = True
+            ws = self._ws
+        if ws is None:
+            return
+        try:
+            ws.send(json.dumps({"type": "session.close"}))
+            self._closed.wait(CLOSE_WAIT)
+        except (websocket.WebSocketException, OSError):
+            pass
+        try:
+            ws.close()
+        except (websocket.WebSocketException, OSError):
+            pass
+        thread = self._thread
+        if thread is not None:
+            thread.join(CLOSE_WAIT)
+
+    # ── Session thread ───────────────────────────────────────────────
+
+    def _start_session(self) -> None:
+        with self._lock:
+            busy = self._thread is not None and self._thread.is_alive()
+            if busy or self._closing or time.monotonic() < self._next_attempt:
+                return
+            self._thread = threading.Thread(target=self._run_session, daemon=True)
+            self._thread.start()
+
+    def _run_session(self) -> None:
+        try:
+            ws = self._connect()
+        except Exception as e:
+            with self._lock:
+                self._error = e
+                self._next_attempt = time.monotonic() + self._retry_delay
+                self._retry_delay = min(self._retry_delay * 2, RETRY_MAX)
+            return
+
+        builder = CaptionBuilder(
+            self._on_caption, self._on_partial,
+            translate=lambda text: translate_text(self._api_key, text),
+        )
+        with self._lock:
+            self._closed.clear()
+            self._ws = ws
+            self._retry_delay = RETRY_MIN
+            closing = self._closing
+        if closing:
+            ws.close()
+            return
+        logger.info("Realtime translation session started")
+        try:
+            self._read(ws, builder)
+        except (websocket.WebSocketException, OSError, ValueError) as e:
+            if not self._closing:
+                logger.warning("Realtime session ended (%s); reconnecting", type(e).__name__)
+        finally:
+            builder.finish()
+            with self._lock:
+                self._ws = None
+                self._next_attempt = time.monotonic() + RETRY_MIN
+            self._closed.set()
+            try:
+                ws.close()
+            except (websocket.WebSocketException, OSError):
+                pass
+
+    def _connect(self):
+        try:
+            ws = websocket.create_connection(
+                URL,
+                header=[f"Authorization: Bearer {self._api_key}"],
+                timeout=CONNECT_TIMEOUT,
+            )
+        except websocket.WebSocketBadStatusException as e:
+            if e.status_code == 401:
+                raise InvalidKeyError() from None
+            # Keep only the status: the exception text can echo response headers.
+            raise ConnectionError(f"OpenAI refused the realtime session (HTTP {e.status_code})") from None
+        except (websocket.WebSocketException, OSError) as e:
+            raise ConnectionError(f"Could not reach OpenAI: {type(e).__name__}") from None
+        ws.settimeout(RECV_TIMEOUT)
+        ws.send(json.dumps({"type": "session.update", "session": {"audio": {
+            # The source transcript is what tells real captions from invented ones.
+            "input": {"transcription": {"model": "gpt-realtime-whisper"}},
+            "output": {"language": "en"},
+        }}}))
+        return ws
+
+    def _read(self, ws, builder: CaptionBuilder) -> None:
+        while True:
+            try:
+                raw = ws.recv()
+            except websocket.WebSocketTimeoutException:
+                builder.tick()
+                continue
+            if not raw:
+                raise websocket.WebSocketConnectionClosedException("closed by server")
+            event = json.loads(raw)
+            kind = event.get("type")
+            if kind == "session.output_transcript.delta":
+                builder.add_output(event.get("delta", ""))
+                if self._on_event:
+                    self._on_event("out", event.get("delta", ""))
+            elif kind == "session.input_transcript.delta":
+                builder.add_input(event.get("delta", ""))
+                if self._on_event:
+                    self._on_event("in", event.get("delta", ""))
+            elif kind == "session.closed":
+                return
+            elif kind == "error":
+                message = (event.get("error") or {}).get("message", "unknown error")
+                with self._lock:
+                    self._error = RuntimeError(f"OpenAI realtime error: {message}")
+            # The translated speech (session.output_audio.delta) is not used.
+            builder.tick()
 
 
 class TranslatorThread(threading.Thread):
-    """Daemon thread that takes WAV byte chunks and calls OpenAI's translation API.
-
-    Whisper's translation endpoint detects the spoken language itself, so no
-    source language is passed in.
-    """
+    """Daemon thread that feeds audio slices from the queue to the engine."""
 
     def __init__(
         self,
-        api_key: str,
-        skip_english: bool,
+        engine: RealtimeEngine,
         input_queue: queue.Queue,
-        on_translation: callable,
         on_error: callable,
         stop_event: threading.Event,
     ):
         super().__init__(daemon=True)
-        self.client = make_client(api_key)
-        self.skip_english = skip_english
+        self.engine = engine
         self.input_queue = input_queue
-        self.on_translation = on_translation
         self.on_error = on_error
         self.stop_event = stop_event
 
     def run(self):
+        try:
+            self._run()
+        finally:
+            self.engine.close()
+
+    def _run(self):
         while not self.stop_event.is_set():
             try:
-                wav_bytes = self.input_queue.get(timeout=1)
+                audio = self.input_queue.get(timeout=1)
             except queue.Empty:
                 continue
 
             try:
-                self._process(wav_bytes)
-            except AuthenticationError:
+                self.engine.feed(audio)
+            except InvalidKeyError:
                 self.on_error("Invalid API key. Please check your OpenAI API key.")
                 self.stop_event.set()
                 return
-            except RateLimitError as e:
-                # Also raised for an exhausted quota, so show the API's message.
-                self.on_error(f"Rate limited by OpenAI: {e.message}")
-            except APIError as e:
-                self.on_error(f"OpenAI API error: {e.message}")
             except Exception as e:
                 self.on_error(f"Translation error: {e}")
-
-    def _process(self, wav_bytes: bytes) -> None:
-        """Translate one chunk and report the result."""
-        result = translate_chunk(self.client, wav_bytes, self.skip_english)
-        if result.text:
-            self.on_translation(result.text)

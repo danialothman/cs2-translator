@@ -23,9 +23,9 @@ PyInstaller.__main__.run([
     "--hidden-import=pyaudiowpatch",
     "--hidden-import=keyring.backends.Windows",
     "--hidden-import=numpy",
-    # openai imports pandas lazily for optional helpers the app never calls.
-    # PyInstaller follows it anyway, and with the eval tools installed it
-    # continues through scipy into torch and tensorflow (a 5.5 GB build).
+    # The app uses none of these. If a dependency imports one lazily,
+    # PyInstaller follows it, and with the eval tools installed that can
+    # reach torch and tensorflow (a 5.5 GB build).
     "--exclude-module=pandas",
     "--exclude-module=torch",
     "--exclude-module=tensorflow",

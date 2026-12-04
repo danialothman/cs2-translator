@@ -21,8 +21,6 @@ KEYRING_USERNAME = "openai-api-key"
 DEFAULTS = {
     "audio_device_index": None,
     "audio_loopback": False,
-    "buffer_duration": 3.0,
-    "skip_english": True,
     "max_captions": 5,
     "overlay_alpha": 0.8,
     "window_width": 500,
@@ -59,7 +57,7 @@ def load_settings() -> dict:
             with open(SETTINGS_PATH, "r") as f:
                 saved = json.load(f)
             # Ignore keys this version does not use, such as an api_key
-            # or source_language left in settings.json by an older version.
+            # or buffer_duration left in settings.json by an older version.
             settings.update({k: v for k, v in saved.items() if k in DEFAULTS})
         except (json.JSONDecodeError, OSError):
             pass

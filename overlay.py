@@ -14,6 +14,7 @@ class TranslationOverlay:
         self.root = tk.Toplevel(parent)
         self.settings = settings
         self.captions = deque(maxlen=settings.get("max_captions", 5))
+        self.partial = ""  # caption still being spoken, shown below the others
 
         max_captions = settings.get("max_captions", 5)
         alpha = settings.get("overlay_alpha", 0.8)
@@ -124,6 +125,14 @@ class TranslationOverlay:
             self.text_widget.config(state=tk.DISABLED)
 
         self.captions.append({"timestamp": timestamp, "text": text})
+        self.partial = ""
+        self._update_display()
+
+    def set_partial(self, text: str):
+        """Show a caption that is still growing; "" removes it (main thread only)."""
+        if text == self.partial:
+            return
+        self.partial = text
         self._update_display()
 
     def _update_display(self):
@@ -132,6 +141,8 @@ class TranslationOverlay:
         for caption in self.captions:
             self.text_widget.insert(tk.END, f"[{caption['timestamp']}] ", "timestamp")
             self.text_widget.insert(tk.END, f"{caption['text']}\n", "text")
+        if self.partial:
+            self.text_widget.insert(tk.END, f"{self.partial} …", "text")
         self.text_widget.config(state=tk.DISABLED)
         self.text_widget.see(tk.END)
 

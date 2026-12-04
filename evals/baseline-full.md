@@ -1,14 +1,17 @@
-# Eval run 2026-09-28T23:21:42
+# Eval run 2026-12-05T11:02:15
 
-Set `full`, model `whisper-1`, buffer 3.0 s, commit `ca5dc33-dirty`.
-Live calls 0, cached calls 444, billed audio 0 s, cost about $0.000.
+Set `full`, model `gpt-realtime-translate`, commit `a4246fe-dirty`.
+Live sessions 0, cached 52, billed audio 0 s, cost about $0.000.
 
-| Metric | whisper1 | whisper1-skip-en |
-|---|---|---|
-| false_caption_rate | 0.0 | 0.0 |
-| missed_caption_rate | 0.0 | 0.0 |
-| chrf | 39.9 | 39.73 |
-| language_accuracy | n/a | 0.9762 |
-| latency_p50 | n/a | n/a |
-| latency_p95 | n/a | n/a |
-| errors | 0 | 0 |
+| Metric | realtime |
+|---|---|
+| false_caption_rate | 0.0 |
+| missed_caption_rate | 0.0 |
+| chrf | 52.12 |
+| first_text_p50 | 2.5 |
+| first_text_p95 | 4.54 |
+| caption_done_p50 | 1.28 |
+| caption_done_p95 | 2.52 |
+| errors | 0 |
+
+False captions by category: english 0.0, nonspeech 0.0.

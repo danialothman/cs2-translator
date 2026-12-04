@@ -4,9 +4,11 @@ Run the eval clip set through the app's translation pipeline with a real API key
     python -m evals.run --set smoke --dry-run
     python -m evals.run --set full --compare evals/baseline-full.json
 
-Clips go through audio_capture.ChunkAssembler and translator.translate_chunk,
-the same code the app runs. API responses are cached in evals/.cache/, so a
-rerun with no pipeline change makes no API calls. See evals/README.md.
+Each clip is streamed through audio_capture.StreamAssembler and
+translator.RealtimeEngine, the same code the app runs, in its own session.
+The transcript events of each session are cached in evals/.cache/, and
+captions are rebuilt from them with translator.CaptionBuilder. A rerun
+with no change to the audio sent makes no API calls. See evals/README.md.
 """
 
 import argparse
@@ -15,20 +17,22 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
-from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import soundfile as sf
-from openai import AuthenticationError, OpenAIError
 from sacrebleu.metrics import CHRF
 
-from audio_capture import CHUNK, SAMPLE_RATE, ChunkAssembler
-from config_manager import DEFAULTS, load_api_key
-from translator import MODEL, make_client, translate_chunk
+from audio_capture import CHUNK, SLICE_SECONDS, StreamAssembler
+from config_manager import load_api_key
+from translator import (
+    MODEL, PRICE_PER_MINUTE, TEXT_INSTRUCTIONS, TEXT_MODEL, CaptionBuilder, InvalidKeyError,
+    RealtimeEngine, translate_text,
+)
 
 EVALS_DIR = Path(__file__).parent
 CLIPS_DIR = EVALS_DIR / "clips"
@@ -36,106 +40,133 @@ CACHE_DIR = EVALS_DIR / ".cache"
 RESULTS_DIR = EVALS_DIR / "results"
 THRESHOLDS = EVALS_DIR / "thresholds.json"
 
-# USD per minute of audio. Check https://openai.com/api/pricing before trusting it.
-PRICE_PER_MINUTE = {"whisper-1": 0.006}
-
-# Pipeline name -> Skip English setting.
-PIPELINES = {"whisper1": False, "whisper1-skip-en": True}
+PIPELINE = "realtime"
+LEAD_SECONDS = 1.0  # silence before the clip, while the session connects
+TAIL_SECONDS = 6.0  # silence after it, so the model finishes the last caption
+TICK_SECONDS = 0.2  # how often the app's reader thread wakes during a session
 
 
 # --- audio -----------------------------------------------------------------
 
-def clip_chunks(path: Path, buffer_duration: float) -> list[bytes]:
-    """Cut a clip into WAV chunks exactly as live capture would.
+def clip_slices(path: Path) -> tuple[list[bytes], float]:
+    """Cut a clip into the PCM slices live capture would send.
 
-    The clip is fed in device reads of CHUNK frames. The last partial buffer
-    is padded with silence, as if the speaker stopped talking.
+    The clip is fed in device reads of CHUNK frames, with silence before and
+    after it. Returns the slices and the clip's own length in seconds.
     """
     audio, rate = sf.read(path, dtype="int16", always_2d=True)
     channels = audio.shape[1]
-    assembler = ChunkAssembler(channels, rate, buffer_duration)
-    chunks = []
-    reads = [audio[i:i + CHUNK] for i in range(0, len(audio), CHUNK)]
-    silence = np.zeros((CHUNK, channels), dtype=np.int16)
-    for block in reads:
-        if len(block) < CHUNK:
-            block = np.concatenate([block, silence[:CHUNK - len(block)]])
-        wav = assembler.feed(block.tobytes())
-        if wav is not None:
-            chunks.append(wav)
-    while assembler.frames:
-        wav = assembler.feed(silence.tobytes())
-        if wav is not None:
-            chunks.append(wav)
-    return chunks
+
+    def silence(seconds: float) -> np.ndarray:
+        return np.zeros((int(rate * seconds), channels), dtype=np.int16)
+
+    padded = np.concatenate([silence(LEAD_SECONDS), audio, silence(TAIL_SECONDS)])
+    assembler = StreamAssembler(channels, rate)
+    slices = []
+    for i in range(0, len(padded) - CHUNK + 1, CHUNK):
+        piece = assembler.feed(padded[i:i + CHUNK].tobytes())
+        if piece is not None:
+            slices.append(piece)
+    return slices, len(audio) / rate
 
 
-def wav_seconds(wav: bytes) -> float:
-    return (len(wav) - 44) / 2 / SAMPLE_RATE  # 16-bit mono, 44-byte header
+# --- sessions --------------------------------------------------------------
+
+def cache_path(slices: list[bytes]) -> Path:
+    h = hashlib.sha256(MODEL.encode())
+    for piece in slices:
+        h.update(piece)
+    return CACHE_DIR / f"{h.hexdigest()}.json"
 
 
-# --- caching client --------------------------------------------------------
+def record_session(api_key: str, slices: list[bytes]) -> dict:
+    """Stream the slices at real-time pace and record the transcript events."""
+    events, errors = [], []
+    lock = threading.Lock()
+    start = time.perf_counter()
 
-def _cache_key(endpoint: str, kwargs: dict) -> str:
-    name, data, mime = kwargs["file"]
-    params = {k: v for k, v in sorted(kwargs.items()) if k != "file"}
-    h = hashlib.sha256()
-    h.update(json.dumps({"endpoint": endpoint, "params": params}, sort_keys=True).encode())
-    h.update(data)
-    return h.hexdigest()
+    def on_event(kind: str, delta: str) -> None:
+        with lock:
+            events.append([round(time.perf_counter() - start, 3), kind, delta])
+
+    engine = RealtimeEngine(api_key, lambda text: None, lambda text: None, on_event=on_event)
+    try:
+        for n, piece in enumerate(slices):
+            try:
+                engine.feed(piece)
+            except InvalidKeyError:
+                sys.exit("Invalid API key.")
+            except Exception as e:
+                errors.append(str(e))
+            delay = start + (n + 1) * SLICE_SECONDS - time.perf_counter()
+            if delay > 0:
+                time.sleep(delay)
+    finally:
+        engine.close()
+    with lock:
+        return {"events": list(events), "errors": errors}
 
 
-class _Endpoint:
-    def __init__(self, owner: "CachingClient", name: str, real):
-        self.owner, self.name, self.real = owner, name, real
+def cached_translate(api_key: str | None, use_cache: bool, source: str) -> str | None:
+    """translator.translate_text with its replies cached by model, prompt and line."""
+    key = hashlib.sha256(json.dumps([TEXT_MODEL, TEXT_INSTRUCTIONS, source]).encode()).hexdigest()
+    path = CACHE_DIR / f"text-{key}.json"
+    if use_cache and path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))["text"]
+    if not api_key:
+        return None
+    text = translate_text(api_key, source)
+    CACHE_DIR.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"source": source, "text": text}, ensure_ascii=False), encoding="utf-8")
+    return text
 
-    def create(self, **kwargs):
-        return self.owner.call(self.name, self.real, kwargs)
 
+def rebuild_captions(session: dict, duration: float, translate: callable) -> tuple:
+    """Replay recorded events through CaptionBuilder on the recorded clock.
 
-class CachingClient:
-    """Stands in for OpenAI inside translate_chunk and caches its two calls."""
+    Returns the captions with the time each was finished, the filtered
+    captions, the transcript lines sent to the text model, and the time the
+    first caption text was shown.
+    """
+    now = [0.0]
+    captions, filtered, first_shown, from_transcript = [], [], [], []
 
-    def __init__(self, api_key: str | None, use_cache: bool):
-        self.real = make_client(api_key) if api_key else None
-        self.use_cache = use_cache
-        self.live_calls = 0
-        self.cached_calls = 0
-        self.billed_seconds = 0.0
-        real_audio = self.real.audio if self.real else None
-        self.audio = SimpleNamespace(
-            transcriptions=_Endpoint(self, "transcriptions", real_audio and real_audio.transcriptions),
-            translations=_Endpoint(self, "translations", real_audio and real_audio.translations),
-        )
+    def translate_and_note(source: str) -> str | None:
+        text = translate(source)
+        from_transcript.append({"source": source, "text": text})
+        return text
 
-    def is_cached(self, endpoint: str, kwargs: dict) -> bool:
-        return (CACHE_DIR / f"{_cache_key(endpoint, kwargs)}.json").exists()
+    def on_partial(text: str) -> None:
+        if text and not first_shown:
+            first_shown.append(now[0])
 
-    def call(self, endpoint: str, real, kwargs: dict):
-        path = CACHE_DIR / f"{_cache_key(endpoint, kwargs)}.json"
-        if self.use_cache and path.exists():
-            self.cached_calls += 1
-            stored = json.loads(path.read_text(encoding="utf-8"))
-        else:
-            if real is None:
-                raise RuntimeError("No API key and the response is not cached")
-            response = real.create(**kwargs)
-            self.live_calls += 1
-            self.billed_seconds += wav_seconds(kwargs["file"][1])
-            if isinstance(response, str):
-                stored = {"kind": "text", "value": response}
+    builder = CaptionBuilder(
+        lambda text: captions.append({"text": text, "at": round(now[0], 2)}),
+        on_partial, clock=lambda: now[0], on_filtered=filtered.append,
+        translate=translate_and_note,
+    )
+    events = list(session["events"])
+    t = 0.0
+    while t <= duration + 3.0:
+        while events and events[0][0] <= t:
+            at, kind, delta = events.pop(0)
+            now[0] = at
+            if kind == "out":
+                builder.add_output(delta)
             else:
-                stored = {"kind": "json", "value": response.model_dump()}
-            CACHE_DIR.mkdir(exist_ok=True)
-            path.write_text(json.dumps(stored, ensure_ascii=False), encoding="utf-8")
-        if stored["kind"] == "text":
-            return stored["value"]
-        return SimpleNamespace(**stored["value"])
+                builder.add_input(delta)
+        now[0] = t
+        builder.tick()
+        t += TICK_SECONDS
+    builder.finish()
+    if captions and not first_shown:
+        first_shown.append(captions[0]["at"])
+    return captions, filtered, from_transcript, (first_shown[0] if first_shown else None)
 
 
 # --- running ---------------------------------------------------------------
 
-def load_manifest(set_name: str) -> list[dict]:
+def load_manifest(set_name: str, public_only: bool = False) -> list[dict]:
     rows = []
     for line in (CLIPS_DIR / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -143,7 +174,7 @@ def load_manifest(set_name: str) -> list[dict]:
             if set_name == "full" or row.get("smoke"):
                 rows.append(row)
     private = CLIPS_DIR / "private" / "manifest.jsonl"
-    if set_name == "full" and private.exists():
+    if set_name == "full" and private.exists() and not public_only:
         for line in private.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 row = json.loads(line)
@@ -152,72 +183,58 @@ def load_manifest(set_name: str) -> list[dict]:
     return rows
 
 
-def first_call_kwargs(wav: bytes, skip_english: bool) -> tuple[str, dict]:
-    """The first request translate_chunk makes for a chunk, for cache lookups."""
-    audio_file = ("audio.wav", wav, "audio/wav")
-    if skip_english:
-        return "transcriptions", {"model": MODEL, "file": audio_file, "response_format": "verbose_json"}
-    return "translations", {"model": MODEL, "file": audio_file, "response_format": "text"}
+def resolve_expect(expect: str) -> str:
+    # The app has no Skip English setting: English needs no caption.
+    return "suppress" if expect == "skip_english" else expect
 
 
-def estimate_cost(client: CachingClient, clips: list[dict], pipelines: list[str]) -> tuple[int, float]:
-    """Upper bound on live calls and USD. Skip English counts two calls per chunk."""
-    calls, seconds = 0, 0.0
-    for clip in clips:
-        for wav in clip["chunks"]:
-            for name in pipelines:
-                skip = PIPELINES[name]
-                endpoint, kwargs = first_call_kwargs(wav, skip)
-                if client.use_cache and client.is_cached(endpoint, kwargs):
-                    continue
-                n = 2 if skip else 1
-                calls += n
-                seconds += n * wav_seconds(wav)
-    return calls, seconds / 60 * PRICE_PER_MINUTE[MODEL]
+def run_clips(api_key: str | None, clips: list[dict], use_cache: bool, jobs: int) -> dict:
+    counts = {"live": 0, "cached": 0, "billed_seconds": 0.0, "errors": 0}
+    lock = threading.Lock()
 
-
-def run_pipeline(client: CachingClient, name: str, clips: list[dict]) -> dict:
-    skip = PIPELINES[name]
-    per_clip = []
-    latencies = []
-    errors = 0
-    for clip in clips:
-        chunk_rows = []
-        for wav in clip["chunks"]:
-            live_before, cached_before = client.live_calls, client.cached_calls
-            start = time.perf_counter()
-            try:
-                result = translate_chunk(client, wav, skip)
-                row = {"text": result.text, "reason": result.reason, "language": result.language}
-            except AuthenticationError:
-                sys.exit("Invalid API key.")
-            except OpenAIError as e:
-                errors += 1
-                row = {"text": None, "reason": "error", "language": None, "error": type(e).__name__}
-            elapsed = time.perf_counter() - start
-            # Only chunks served fully live show real latency.
-            fully_live = client.live_calls > live_before and client.cached_calls == cached_before
-            if fully_live and row["reason"] != "error":
-                latencies.append(elapsed)
-            chunk_rows.append(row)
-        per_clip.append({
+    def run_one(clip: dict) -> dict:
+        slices = clip["slices"]
+        path = cache_path(slices)
+        if use_cache and path.exists():
+            session = json.loads(path.read_text(encoding="utf-8"))
+            with lock:
+                counts["cached"] += 1
+        else:
+            session = record_session(api_key, slices)
+            with lock:
+                counts["live"] += 1
+                counts["billed_seconds"] += len(slices) * SLICE_SECONDS
+                counts["errors"] += bool(session["errors"])
+            if not session["errors"]:
+                CACHE_DIR.mkdir(exist_ok=True)
+                path.write_text(json.dumps(session, ensure_ascii=False), encoding="utf-8")
+        duration = len(slices) * SLICE_SECONDS
+        captions, filtered, from_transcript, first_shown = rebuild_captions(
+            session, duration, lambda source: cached_translate(api_key, use_cache, source))
+        clip_start, clip_end = LEAD_SECONDS, LEAD_SECONDS + clip["seconds"]
+        print(".", end="", flush=True)
+        return {
             "id": clip["id"],
             "category": clip["category"],
-            "expect": resolve_expect(clip["expect"], skip),
+            "expect": resolve_expect(clip["expect"]),
             "language": clip.get("language"),
             "reference": clip.get("reference", ""),
-            "chunks": chunk_rows,
-            "caption": " ".join(r["text"] for r in chunk_rows if r["text"]),
-        })
-        print(".", end="", flush=True)
+            "captions": captions,
+            "filtered": filtered,
+            "from_transcript": from_transcript,
+            "caption": " ".join(c["text"] for c in captions),
+            # Seconds from the clip's first sound to the first caption text,
+            # and from its last sound to the last finished caption.
+            "first_text": None if first_shown is None else round(first_shown - clip_start, 2),
+            "caption_done": round(captions[-1]["at"] - clip_end, 2) if captions else None,
+            "source_transcript": "".join(d for _, kind, d in session["events"] if kind == "in").strip(),
+            "errors": session["errors"],
+        }
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        rows = list(pool.map(run_one, clips))
     print()
-    return {"skip_english": skip, "clips": per_clip, "latencies": latencies, "errors": errors}
-
-
-def resolve_expect(expect: str, skip_english: bool) -> str:
-    if expect == "skip_english":
-        return "suppress" if skip_english else "caption"
-    return expect
+    return {"clips": rows, **counts}
 
 
 # --- scoring ---------------------------------------------------------------
@@ -229,14 +246,15 @@ def _rate(hits: int, total: int) -> float | None:
 def _pct(values: list[float], q: float) -> float | None:
     if not values:
         return None
-    return round(float(np.percentile(values, q)), 3)
+    return round(float(np.percentile(values, q)), 2)
 
 
 def score(run: dict) -> dict:
     clips = run["clips"]
     suppress = [c for c in clips if c["expect"] == "suppress"]
     caption = [c for c in clips if c["expect"] == "caption"]
-    speech = [c for c in caption if c["category"] != "english"]
+    first = [c["first_text"] for c in caption if c["first_text"] is not None]
+    done = [c["caption_done"] for c in caption if c["caption_done"] is not None]
 
     summary = {
         "clips": len(clips),
@@ -248,28 +266,18 @@ def score(run: dict) -> dict:
         },
         "missed_caption_rate": _rate(sum(not c["caption"] for c in caption), len(caption)),
         "chrf": None,
-        "language_accuracy": None,
-        "latency_p50": _pct(run["latencies"], 50),
-        "latency_p95": _pct(run["latencies"], 95),
-        "latency_samples": len(run["latencies"]),
+        "first_text_p50": _pct(first, 50),
+        "first_text_p95": _pct(first, 95),
+        "caption_done_p50": _pct(done, 50),
+        "caption_done_p95": _pct(done, 95),
         "errors": run["errors"],
     }
-    if speech:
+    if caption:
         chrf = CHRF()
         summary["chrf"] = round(chrf.corpus_score(
-            [c["caption"] for c in speech], [[c["reference"] for c in speech]]).score, 2)
-        for c in speech:
+            [c["caption"] for c in caption], [[c["reference"] for c in caption]]).score, 2)
+        for c in caption:
             c["chrf"] = round(chrf.sentence_score(c["caption"], [c["reference"]]).score, 2)
-
-    if run["skip_english"]:
-        labelled = [c for c in clips if c.get("language")]
-        correct = 0
-        for c in labelled:
-            votes = Counter(r["language"] for r in c["chunks"]
-                            if r["language"] and r["reason"] != "empty")
-            c["detected_language"] = votes.most_common(1)[0][0] if votes else None
-            correct += c["detected_language"] == c["language"]
-        summary["language_accuracy"] = _rate(correct, len(labelled))
     return summary
 
 
@@ -288,7 +296,7 @@ def compare(results: dict, baseline_path: Path) -> list[str]:
         for metric, limit in thresholds.items():
             if cur.get(metric) is None or base.get(metric) is None:
                 continue
-            higher_is_better = metric in ("chrf", "language_accuracy")
+            higher_is_better = metric == "chrf"
             delta = cur[metric] - base[metric]
             if (-delta if higher_is_better else delta) > limit:
                 failures.append(f"{name}: {metric} {base[metric]} -> {cur[metric]} (limit {limit})")
@@ -301,32 +309,35 @@ def _fmt(v) -> str:
 
 def report_markdown(results: dict) -> str:
     cfg = results["config"]
+    summary = results["pipelines"][PIPELINE]["summary"]
     lines = [
         f"# Eval run {cfg['timestamp']}",
         "",
-        f"Set `{cfg['set']}`, model `{cfg['model']}`, buffer {cfg['buffer_duration']} s, "
-        f"commit `{cfg['commit']}`.",
-        f"Live calls {results['live_calls']}, cached calls {results['cached_calls']}, "
+        f"Set `{cfg['set']}`, model `{cfg['model']}`, commit `{cfg['commit']}`.",
+        f"Live sessions {results['live_sessions']}, cached {results['cached_sessions']}, "
         f"billed audio {results['billed_seconds']:.0f} s, cost about ${results['cost_usd']:.3f}.",
         "",
-        "| Metric | " + " | ".join(results["pipelines"]) + " |",
-        "|---|" + "---|" * len(results["pipelines"]),
+        f"| Metric | {PIPELINE} |",
+        "|---|---|",
     ]
-    metrics = ["false_caption_rate", "missed_caption_rate", "chrf", "language_accuracy",
-               "latency_p50", "latency_p95", "errors"]
-    for m in metrics:
-        row = [_fmt(p["summary"][m]) for p in results["pipelines"].values()]
-        lines.append(f"| {m} | " + " | ".join(row) + " |")
+    for m in ["false_caption_rate", "missed_caption_rate", "chrf", "first_text_p50",
+              "first_text_p95", "caption_done_p50", "caption_done_p95", "errors"]:
+        lines.append(f"| {m} | {_fmt(summary[m])} |")
+    by_cat = summary["false_caption_by_category"]
+    if by_cat:
+        lines += ["", "False captions by category: "
+                  + ", ".join(f"{cat} {_fmt(rate)}" for cat, rate in by_cat.items()) + "."]
     lines.append("")
-    for name, p in results["pipelines"].items():
-        bad = [c for c in p["clips"]
-               if (c["expect"] == "suppress") == bool(c["caption"])]
-        if bad:
-            lines += [f"## {name}: wrong outcomes", ""]
-            for c in bad:
-                what = f"captioned: {c['caption']!r}" if c["caption"] else "missed"
-                lines.append(f"- `{c['id']}` ({c['expect']}) {what}")
-            lines.append("")
+    bad = [c for c in results["pipelines"][PIPELINE]["clips"]
+           if (c["expect"] == "suppress") == bool(c["caption"])]
+    if bad:
+        lines += ["## Wrong outcomes", ""]
+        for c in bad:
+            what = f"captioned: {c['caption']!r}" if c["caption"] else "missed"
+            if c["filtered"]:
+                what += f" (filtered: {'; '.join(c['filtered'])!r})"
+            lines.append(f"- `{c['id']}` ({c['expect']}) {what}")
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -342,60 +353,58 @@ def git_commit() -> str:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set", choices=["smoke", "full"], default="smoke")
-    ap.add_argument("--pipeline", default=",".join(PIPELINES),
-                    help="comma-separated: " + ", ".join(PIPELINES))
-    ap.add_argument("--buffer", type=float, default=DEFAULTS["buffer_duration"],
-                    help="chunk length in seconds (the app's Buffer Duration)")
     ap.add_argument("--max-cost", type=float, default=0.25, help="abort if the estimate exceeds this, in USD")
+    ap.add_argument("--jobs", type=int, default=6, help="sessions to run at the same time")
     ap.add_argument("--dry-run", action="store_true", help="print the cost estimate and exit")
-    ap.add_argument("--no-cache", action="store_true", help="call the API for every chunk")
+    ap.add_argument("--no-cache", action="store_true", help="open a live session for every clip")
+    ap.add_argument("--public-only", action="store_true",
+                    help="leave out clips/private/, as the committed baseline does")
     ap.add_argument("--compare", type=Path, help="baseline JSON; exit 1 on regression")
     ap.add_argument("--save-baseline", action="store_true",
                     help="also write evals/baseline-<set>.json")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    pipelines = [p.strip() for p in args.pipeline.split(",") if p.strip()]
-    unknown = [p for p in pipelines if p not in PIPELINES]
-    if unknown:
-        ap.error(f"unknown pipeline(s): {', '.join(unknown)}")
-
-    clips = load_manifest(args.set)
+    clips = load_manifest(args.set, args.public_only)
     for clip in clips:
-        clip["chunks"] = clip_chunks(CLIPS_DIR / clip["file"], args.buffer)
-    n_chunks = sum(len(c["chunks"]) for c in clips)
+        clip["slices"], clip["seconds"] = clip_slices(CLIPS_DIR / clip["file"])
 
-    api_key = os.environ.get("OPENAI_API_KEY") or load_api_key()
-    client = CachingClient(api_key or None, use_cache=not args.no_cache)
-    calls, cost = estimate_cost(client, clips, pipelines)
-    print(f"{len(clips)} clips, {n_chunks} chunks, pipelines: {', '.join(pipelines)}")
-    print(f"Estimate: up to {calls} live API calls, about ${cost:.3f}")
+    use_cache = not args.no_cache
+    live = [c for c in clips if not (use_cache and cache_path(c["slices"]).exists())]
+    seconds = sum(len(c["slices"]) * SLICE_SECONDS for c in live)
+    cost = seconds / 60 * PRICE_PER_MINUTE
+    print(f"{len(clips)} clips, {len(live)} need a live session")
+    print(f"Estimate: {seconds:.0f} s of audio, about ${cost:.3f}")
     if args.dry_run:
         return
     if cost > args.max_cost:
         sys.exit(f"Estimate ${cost:.3f} exceeds --max-cost ${args.max_cost:.2f}")
-    if calls and not api_key:
+    api_key = os.environ.get("OPENAI_API_KEY") or load_api_key()
+    if live and not api_key:
         sys.exit("No API key: set OPENAI_API_KEY or save a key in the app")
 
     started = datetime.now()
-    results = {"config": {
-        "timestamp": started.isoformat(timespec="seconds"),
-        "set": args.set,
-        "model": MODEL,
-        "buffer_duration": args.buffer,
-        "commit": git_commit(),
-        "cache": not args.no_cache,
-    }, "pipelines": {}}
-    for name in pipelines:
-        print(f"Running {name} ", end="", flush=True)
-        run = run_pipeline(client, name, clips)
-        summary = score(run)
-        results["pipelines"][name] = {"summary": summary, "clips": run["clips"]}
-
-    results["live_calls"] = client.live_calls
-    results["cached_calls"] = client.cached_calls
-    results["billed_seconds"] = round(client.billed_seconds, 1)
-    results["cost_usd"] = round(client.billed_seconds / 60 * PRICE_PER_MINUTE[MODEL], 4)
+    print(f"Running {PIPELINE} ", end="", flush=True)
+    run = run_clips(api_key, clips, use_cache, args.jobs)
+    for clip in run["clips"]:
+        for message in clip["errors"]:
+            print(f"error in {clip['id']}: {message}")
+    results = {
+        "config": {
+            "timestamp": started.isoformat(timespec="seconds"),
+            "set": args.set,
+            "model": MODEL,
+            "lead_seconds": LEAD_SECONDS,
+            "tail_seconds": TAIL_SECONDS,
+            "commit": git_commit(),
+            "cache": use_cache,
+        },
+        "pipelines": {PIPELINE: {"summary": score(run), "clips": run["clips"]}},
+        "live_sessions": run["live"],
+        "cached_sessions": run["cached"],
+        "billed_seconds": round(run["billed_seconds"], 1),
+        "cost_usd": round(run["billed_seconds"] / 60 * PRICE_PER_MINUTE, 4),
+    }
 
     RESULTS_DIR.mkdir(exist_ok=True)
     stem = f"{started:%Y%m%d-%H%M%S}-{args.set}"

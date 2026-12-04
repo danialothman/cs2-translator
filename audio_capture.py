@@ -6,8 +6,6 @@ Uses PyAudioWPatch for WASAPI loopback support — this lets us capture
 audio from output devices (speakers/headphones), not just microphones.
 """
 
-import io
-import wave
 import queue
 import logging
 import threading
@@ -17,11 +15,14 @@ import pyaudiowpatch as pyaudio
 logger = logging.getLogger(__name__)
 
 
-SAMPLE_RATE = 16000
+# The realtime translation API takes mono 16-bit PCM at this rate.
+SAMPLE_RATE = 24000
 CHANNELS = 1
 CHUNK = 1024
 FORMAT = pyaudio.paInt16
 SAMPLE_WIDTH = 2  # 16-bit = 2 bytes
+SLICE_SECONDS = 0.2  # audio per message, the size the API reference asks for
+SLICE_BYTES = int(SAMPLE_RATE * SLICE_SECONDS) * SAMPLE_WIDTH
 
 
 def list_audio_devices() -> list[dict]:
@@ -58,18 +59,6 @@ def list_audio_devices() -> list[dict]:
     return devices
 
 
-def build_wav(frames: list[bytes]) -> bytes:
-    """Wrap raw PCM frames into an in-memory WAV file and return its bytes."""
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as wf:
-        wf.setnchannels(CHANNELS)
-        wf.setsampwidth(SAMPLE_WIDTH)
-        wf.setframerate(SAMPLE_RATE)
-        for frame in frames:
-            wf.writeframes(frame)
-    return buf.getvalue()
-
-
 def _put_latest(q: queue.Queue, item) -> None:
     """Put item on a bounded queue, discarding the oldest item if it is full.
 
@@ -83,12 +72,12 @@ def _put_latest(q: queue.Queue, item) -> None:
             q.get_nowait()
         except queue.Empty:
             pass
-        logger.warning("Translation is falling behind; dropped a stale audio chunk")
+        logger.warning("Translation is falling behind; dropped stale audio")
         q.put_nowait(item)
 
 
 def _resample_mono(data: bytes, src_channels: int, src_rate: int) -> bytes:
-    """Convert multi-channel audio to mono 16kHz 16-bit PCM."""
+    """Convert multi-channel audio to mono 16-bit PCM at SAMPLE_RATE."""
     samples = np.frombuffer(data, dtype=np.int16)
 
     # Mix down to mono
@@ -104,40 +93,38 @@ def _resample_mono(data: bytes, src_channels: int, src_rate: int) -> bytes:
     return samples.tobytes()
 
 
-class ChunkAssembler:
-    """Turns device reads of CHUNK frames into WAV chunks of buffer_duration.
+class StreamAssembler:
+    """Turns device reads into 200 ms slices of 24 kHz mono PCM, with no gaps.
 
-    Each read is converted to 16 kHz mono on its own, as it arrives. The evals
-    in evals/run.py feed clip audio through this class, so keep all chunking
-    and conversion here.
+    Each read is converted on its own, as it arrives. The evals in
+    evals/run.py feed clip audio through this class, so keep all slicing and
+    conversion here.
     """
 
-    def __init__(self, channels: int, rate: int, buffer_duration: float):
+    def __init__(self, channels: int, rate: int):
         self.channels = channels
         self.rate = rate
-        self.reads_needed = int(rate / CHUNK * buffer_duration)
         self.needs_conversion = channels > 1 or rate != SAMPLE_RATE
-        self.frames: list[bytes] = []
+        self.buffer = bytearray()
 
     def feed(self, data: bytes) -> bytes | None:
-        """Add one read. Return a WAV chunk when the buffer is full."""
+        """Add one read. Return a slice when enough audio has built up."""
         if self.needs_conversion:
             data = _resample_mono(data, self.channels, self.rate)
-        self.frames.append(data)
-        if len(self.frames) >= self.reads_needed:
-            wav = build_wav(self.frames)
-            self.frames = []
-            return wav
+        self.buffer += data
+        if len(self.buffer) >= SLICE_BYTES:
+            piece = bytes(self.buffer[:SLICE_BYTES])
+            del self.buffer[:SLICE_BYTES]
+            return piece
         return None
 
 
 class AudioCaptureThread(threading.Thread):
-    """Daemon thread that captures audio and produces WAV byte chunks."""
+    """Daemon thread that captures audio and queues PCM slices for the engine."""
 
     def __init__(
         self,
         device_index: int | None,
-        buffer_duration: float,
         output_queue: queue.Queue,
         stop_event: threading.Event,
         on_error: callable,
@@ -147,7 +134,6 @@ class AudioCaptureThread(threading.Thread):
     ):
         super().__init__(daemon=True)
         self.device_index = device_index
-        self.buffer_duration = buffer_duration
         self.output_queue = output_queue
         self.stop_event = stop_event
         self.on_error = on_error
@@ -173,17 +159,15 @@ class AudioCaptureThread(threading.Thread):
             p.terminate()
             return
 
-        assembler = ChunkAssembler(
-            self.device_channels, self.device_rate, self.buffer_duration,
-        )
+        assembler = StreamAssembler(self.device_channels, self.device_rate)
 
         try:
             while not self.stop_event.is_set():
                 try:
                     data = stream.read(CHUNK, exception_on_overflow=False)
-                    wav = assembler.feed(data)
-                    if wav is not None:
-                        _put_latest(self.output_queue, wav)
+                    audio = assembler.feed(data)
+                    if audio is not None:
+                        _put_latest(self.output_queue, audio)
                 except OSError as e:
                     self.on_error(f"Audio read error: {e}")
                     break

@@ -1,26 +1,21 @@
 # Evals
 
-Runs a fixed clip set through the app's own pipeline with a real OpenAI API key and scores the output. Use it to get a before and after number for any change to capture, chunking, filtering or the model.
+Runs a fixed clip set through the app's own pipeline with a real OpenAI API key and scores the output. Use it to get a before and after number for any change to capture, slicing, filtering or the model.
 
 ```bash
 pip install -r requirements.txt -r evals/requirements.txt
-python -m evals.run --set smoke --dry-run                         # cost estimate only
-python -m evals.run --set smoke                                   # 12 clips, about $0.02
-python -m evals.run --set full --compare evals/baseline-full.json # 52 clips, about $0.10 uncached
+python -m evals.run --set smoke --dry-run                                        # cost estimate only
+python -m evals.run --set smoke                                                  # 12 clips, about $0.10
+python -m evals.run --set full --max-cost 1 --compare evals/baseline-full.json   # 52 clips, about $0.45 uncached
 ```
 
 The key comes from `OPENAI_API_KEY`, or from the key saved in the app (Windows Credential Manager). It is never printed or written to disk.
 
 ## What it tests
 
-Each clip is 48 kHz stereo FLAC, the format a WASAPI loopback device delivers. `run.py` feeds it in reads of 1024 frames to `audio_capture.ChunkAssembler` and sends each chunk to `translator.translate_chunk`. The app runs both, so the eval covers resampling, chunk boundaries, the hallucination filter and Skip English. It does not cover the device, threads or overlay.
+Each clip is 48 kHz stereo FLAC, the format a WASAPI loopback device delivers. `run.py` puts 1 s of silence before it and 6 s after, feeds it in reads of 1024 frames to `audio_capture.StreamAssembler`, and sends the slices at real-time pace to `translator.RealtimeEngine`, one session per clip, several sessions at a time (`--jobs`). It records each session's transcript events and rebuilds the captions from them with `translator.CaptionBuilder` on the recorded clock. The app runs all three, so the eval covers resampling, the connection, caption cutting, the hallucination and English filters and the transcript fallback. It does not cover the device, threads, overlay, or a long session with reconnects.
 
-Pipelines:
-
-| Name | Skip English |
-|---|---|
-| `whisper1` | off: one translation call per chunk |
-| `whisper1-skip-en` | on: a transcription call, then a translation call unless the chunk is dropped |
+The app captions one continuous stream, so its captions can depend on earlier speech. A session per clip keeps the clips independent.
 
 ## Clip set
 
@@ -30,9 +25,9 @@ Pipelines:
 |---|---|
 | `id`, `file` | Clip name and FLAC file in `clips/` |
 | `category` | `speech`, `english`, `nonspeech` or `callout` |
-| `language` | The language name whisper-1 reports, or null |
+| `language` | The spoken language, or null. Not scored |
 | `reference` | English reference translation |
-| `expect` | `caption`, `suppress`, or `skip_english` (suppress with Skip English on, caption with it off) |
+| `expect` | `caption`, `suppress`, or `skip_english` (English speech: scored as `suppress`, because English needs no caption) |
 | `smoke` | In the `smoke` set |
 | `source` | `fleurs`, `synthetic` or `recorded` |
 | `note` | Optional. Where the reference came from when nobody checked it by ear |
@@ -41,13 +36,13 @@ Pipelines:
 - **english** (10): FLEURS English utterances.
 - **nonspeech** (10): synthetic silence, white, pink and burst noise, hum, a tone and clicks. They stand in for recorded CS2 game audio until that is added.
 
-`python -m evals.build_clips` rebuilds the `fleurs` and `synthetic` rows and keeps every other row. FLEURS audio is 16 kHz, so it has no content above 8 kHz. It exercises the 48 kHz to 16 kHz path but cannot show all of its aliasing.
+`python -m evals.build_clips` rebuilds the `fleurs` and `synthetic` rows and keeps every other row. FLEURS audio is 16 kHz, so it has no content above 8 kHz. It exercises the 48 kHz to 24 kHz path but cannot show all of its aliasing.
 
 FLEURS is by Google, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): Conneau et al., "FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech", 2022. The clips here are resampled to 48 kHz stereo.
 
 ### Private clips
 
-Recordings from real matches contain other players' voices. Put them in `clips/private/` with their own `manifest.jsonl` (same fields, `file` relative to that folder). The folder is gitignored and only the `full` set loads it. Never commit these clips.
+Recordings from real matches contain other players' voices. Put them in `clips/private/` with their own `manifest.jsonl` (same fields, `file` relative to that folder). The folder is gitignored and only the `full` set loads it. Never commit these clips. `--public-only` leaves them out: use it with `--compare` and `--save-baseline`, because the committed baseline has no private clips.
 
 ### Voice from CS2 demos
 
@@ -75,7 +70,7 @@ python -m evals.record_loopback --cli --minutes 60  # terminal
 
 It records every app's sound, so pause browsers and chat apps first. Your microphone is not included. Loopback delivers nothing while nothing plays, so silent stretches are dropped and timestamps run ahead of the match clock.
 
-Much of the English in a match is the game's own radio voice ("Roger that", "Need help"), not players. Label both: Skip English must drop either.
+Much of the English in a match is the game's own radio voice ("Roger that", "Need help"), not players. Label both: neither needs a caption.
 
 ### Finding and labelling the speech
 
@@ -93,29 +88,30 @@ Treat the draft as a pointer, not a label. whisper-1 invents text over game audi
 
 ## Metrics
 
-- **false_caption_rate**: share of `suppress` clips that produced any caption (hallucinations, English that leaked through).
+- **false_caption_rate**: share of `suppress` clips that produced any caption (invented lines, English that was captioned). The report also splits it by category.
 - **missed_caption_rate**: share of `caption` clips that produced no caption at all.
-- **chrf**: corpus chrF of each speech clip's joined captions against its reference. It is character-based, so it works for any language pair and needs no judge model. A caption dropped mid-clip lowers it.
-- **language_accuracy**: Skip English only. Majority language over a clip's chunks against the expected language.
-- **latency_p50 / p95**: seconds per chunk for chunks served fully live, run one at a time.
+- **chrf**: corpus chrF of each `caption` clip's joined captions against its reference. It is character-based, so it works for any language pair and needs no judge model. A caption dropped mid-clip lowers it.
+- **first_text_p50 / p95**: seconds from the clip's first sound to the first caption text on screen.
+- **caption_done_p50 / p95**: seconds from the clip's last sound to its last finished caption. It includes the 2 s pause that ends a caption with no sentence punctuation.
 
-Each run writes `results/<timestamp>-<set>.json` (per chunk text, reason and language) and a `.md` summary. `results/` is gitignored.
+Each run writes `results/<timestamp>-<set>.json` (per clip captions, filtered captions, lines translated from the transcript, the source transcript and timings) and a `.md` summary. `results/` is gitignored.
 
 ## Cost control
 
-- Responses are cached in `.cache/`, keyed by SHA-256 of the WAV bytes, endpoint and request params. A rerun with no pipeline change makes no calls. Identical chunks (the silence padding, the translation call shared by both pipelines) are paid once. `--no-cache` forces live calls.
-- The estimate is printed before the first call. The run aborts if it exceeds `--max-cost` (default $0.25). It counts two calls for every Skip English chunk, so it is an upper bound.
-- `PRICE_PER_MINUTE` in `run.py` is the whisper-1 list price at the time of writing. Check current pricing.
+- OpenAI bills the audio sent, silence included, so a clip costs its length plus 7 s. Sessions run at real-time pace: the full set takes about three minutes at the default `--jobs 6`.
+- Each session's transcript events are cached in `.cache/`, keyed by SHA-256 of the model name and the audio sent. A rerun makes no calls unless capture or slicing changed the audio. A change to `CaptionBuilder` or the filter is scored from the cache. The replies of the text model that translates untranslated transcript lines are cached too, by model, instructions and line; a new line costs a fraction of a cent. `--no-cache` forces live sessions; use it after a model update, or to measure run-to-run noise.
+- The estimate is printed before the first session. The run aborts if it exceeds `--max-cost` (default $0.25), so the full set needs `--max-cost 1` when nothing is cached.
+- `PRICE_PER_MINUTE` in `translator.py` is the list price at the time of writing. Check current pricing.
 
 ## Baseline and regressions
 
-`evals/baseline-full.json` is the committed reference. `--compare <file>` exits 1 when a metric moves the wrong way by more than its limit in `thresholds.json`. The limits sit above the spread of 3 uncached runs of the same code, so a failure is unlikely to be noise. After an intended change, rerun with `--save-baseline` and commit the new baseline with the change.
+`evals/baseline-full.json` is the committed reference. `--compare <file>` exits 1 when a metric moves the wrong way by more than its limit in `thresholds.json`. The limits were set for the previous model and have not been recalibrated: measure the spread of 3 `--no-cache` runs before trusting a small failure. After an intended change, rerun with `--save-baseline` and commit the new baseline with the change.
 
 ## CI
 
 `.github/workflows/eval.yml` runs the eval by hand from the Actions tab (**Eval**, then **Run workflow**). It needs an `OPENAI_API_KEY` repository secret. It never runs on pull requests: fork PRs cannot read secrets, and each run spends money.
 
 - The `full` set is compared against `baseline-full.json` and the job fails on a regression. The `smoke` set only reports, because its thresholds are not calibrated: one clip changes a rate by 0.1 or more.
-- The response cache is kept between runs with `actions/cache`, so a rerun with no pipeline change is free. Tick **no_cache** to measure run-to-run noise.
+- The session cache is kept between runs with `actions/cache`, so a rerun that sends the same audio is free. Tick **no_cache** to measure run-to-run noise.
 - The summary appears on the run page, and the full JSON is uploaded as the `eval-results` artifact.
-- Latency is measured from GitHub's runner, not a player's PC. Compare it only with other CI runs.
+- The timings come from the run that recorded each session, on whatever machine that was. Compare them only between `--no-cache` runs on the same machine.
