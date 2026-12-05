@@ -272,7 +272,12 @@ class CaptionBuilder:
     def _translate_transcript(self) -> None:
         """Caption speech the model transcribed and then gave no translation for."""
         source, self.untranslated = self.untranslated.strip(), ""
-        if not source or not self.translate or is_english(source, ""):
+        if not source or not self.translate:
+            return
+        if is_english(source, ""):
+            # The model often sends no translation for English. Say so in the
+            # log, or a stretch of English looks like the app has stopped.
+            logger.info("Filtered English: %s", source)
             return
         self.answered_at = self.inputs[-1][0]
         translate, on_caption = self.translate, self.on_caption
