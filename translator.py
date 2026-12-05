@@ -110,6 +110,19 @@ def is_english(source: str, caption: str) -> bool:
     return sum(word in caption_words for word in words) >= 0.8 * len(words)
 
 
+def repeats_source(source: str, caption: str) -> bool:
+    """Check if a caption so far only repeats words of an ASCII source transcript.
+
+    A caption that is still growing trails its transcript, so is_english's
+    word-for-word test cannot see yet that English is being repeated.
+    """
+    if not source.isascii():
+        return False
+    source_words = set(re.findall(r"[a-z']+", source.lower()))
+    caption_words = re.findall(r"[a-z']+", caption.lower())
+    return bool(caption_words) and all(word in source_words for word in caption_words)
+
+
 def translate_text(api_key: str, text: str) -> str | None:
     """Translate one transcript line to English with a text model.
 
@@ -177,6 +190,16 @@ class CaptionBuilder:
             self.shown = text
             self.on_partial(text)
 
+    def _show_partial(self) -> None:
+        """Show the caption so far, unless it is already known to be dropped."""
+        text = self.text.strip()
+        source = self._source()
+        dropped = self._answered() or is_english(source, text) or repeats_source(source, text)
+        if self._supported() and not dropped:
+            self._show(text)
+        elif self.shown:
+            self._show("")  # more transcript arrived and it turned out to be English
+
     def _source(self) -> str:
         """Source transcript text from around the current caption."""
         since = self.started - SUPPORT_SECONDS
@@ -205,7 +228,7 @@ class CaptionBuilder:
         if self.untranslated or (not self.text and now - self.last_output > PAUSE_SECONDS):
             self.untranslated += delta
         if self.text:
-            self._show(self.text.strip())
+            self._show_partial()
 
     def add_output(self, delta: str) -> None:
         now = self.clock()
@@ -216,8 +239,7 @@ class CaptionBuilder:
         self.untranslated = ""
         self.text += delta
         self.last_output = now
-        if self._supported() and not self._answered():
-            self._show(self.text.strip())
+        self._show_partial()
         stripped = self.text.rstrip()
         ended = stripped and stripped[-1] in SENTENCE_END
         too_long = len(self.text) >= MAX_CAPTION_CHARS and delta.startswith(" ")
