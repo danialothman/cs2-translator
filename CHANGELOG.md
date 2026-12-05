@@ -2,6 +2,23 @@
 
 All notable changes to this project are listed here. The project follows [Semantic Versioning](https://semver.org/). release-please writes new entries from [Conventional Commits](https://www.conventionalcommits.org/); do not edit released entries by hand.
 
+## [2.1.0](https://github.com/danialothman/cs2-translator/compare/v2.0.0...v2.1.0) (2026-12-05)
+
+
+### Features
+
+* **overlay:** fade captions in and out ([8bf8003](https://github.com/danialothman/cs2-translator/commit/8bf80035d38760cd2d4b20a087c32fc81ea1f037))
+* **overlay:** show when speech is heard but not captioned ([cf9cf39](https://github.com/danialothman/cs2-translator/commit/cf9cf395a479ded9efd2cce764319e3fb4897bcb))
+
+
+### Bug Fixes
+
+* do not caption the end of a transcript twice ([00d5a0a](https://github.com/danialothman/cs2-translator/commit/00d5a0a58258d18094427fe32064587c88ee31da))
+* keep English captions off the overlay while they are spoken ([0d6fd43](https://github.com/danialothman/cs2-translator/commit/0d6fd43573d55881e04435d4d8058535dd67fb77))
+* log English speech that the model sends no translation for ([385bd1f](https://github.com/danialothman/cs2-translator/commit/385bd1f3d12c3cb630dba4c863d5bfe0dc1474b0))
+* **overlay:** keep the speech mark when speech resumes as it fades ([0cb6f4c](https://github.com/danialothman/cs2-translator/commit/0cb6f4cac7659f7a9f2d6f12166e72b15806a611))
+* send a new line to the text model after an unfinished one ([f1096c4](https://github.com/danialothman/cs2-translator/commit/f1096c40f189120bf11f91d5dce159bdf084460e))
+
 ## [2.0.0](https://github.com/danialothman/cs2-translator/compare/v1.0.0...v2.0.0) (2026-12-05)
 
 
