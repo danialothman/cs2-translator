@@ -26,9 +26,9 @@ import soxr
 from openai import OpenAI
 
 from config_manager import load_api_key
-from evals.run import PRICE_PER_MINUTE
 
 CHUNK_SECONDS = 30
+WHISPER_PRICE_PER_MINUTE = 0.006  # USD; check current pricing
 SR = 16000
 
 
@@ -43,7 +43,7 @@ def main():
     args = ap.parse_args()
 
     minutes = sf.info(args.recording).duration / 60
-    print(f"{minutes:.1f} min, about ${minutes * PRICE_PER_MINUTE['whisper-1']:.2f}")
+    print(f"{minutes:.1f} min, about ${minutes * WHISPER_PRICE_PER_MINUTE:.2f}")
     if args.dry_run:
         return
     api_key = os.environ.get("OPENAI_API_KEY") or load_api_key()

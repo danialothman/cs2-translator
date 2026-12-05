@@ -1,17 +1,17 @@
 # CS2 Real-time Voice Translation
 
-Real-time voice translation overlay for CS2 (Counter-Strike 2) that translates foreign-language teammates to English using the OpenAI Whisper API.
+Real-time voice translation overlay for CS2 (Counter-Strike 2) that translates foreign-language teammates to English using OpenAI's realtime translation API.
 
 ![Translation overlay showing an English caption during a CS2 round](docs/gameplay.jpg)
 
 ## Features
 
 - **Non-intrusive overlay** — transparent, draggable window that sits on top of CS2
-- **Cloud-powered** — uses OpenAI Whisper API, no GPU required
+- **Cloud-powered** — uses OpenAI's `gpt-realtime-translate` model, no GPU required
 - **VAC-safe** — no game process injection, just a display overlay
-- **Near real-time** — captions arrive after the buffer duration (3 s by default) plus the API round trip
-- **Multi-language** — Whisper detects the spoken language automatically (Chinese, Japanese, Korean, Russian, Spanish, French, German, and more)
-- **Smart filtering** — optionally skips English audio to save API costs
+- **Real-time** — audio is streamed as it plays, and each caption appears word by word a second or two behind the speaker
+- **Multi-language** — the model detects the spoken language automatically (Chinese, Japanese, Korean, Russian, Spanish, French, German, and more)
+- **Filtering** — drops lines the model invents over silence and noise, and most speech that is already English
 - **Desktop app with GUI** — settings window with audio device picker and live log panel
 - **Secure** — API key stored in Windows Credential Manager, not in files
 - **WASAPI loopback** — capture speaker/headphone output directly, no virtual cable needed
@@ -52,32 +52,26 @@ The settings window opens where you can:
 
 1. **Enter your OpenAI API key** (stored securely in Windows Credential Manager)
 2. **Select an audio device** — pick your speakers/headphones as a loopback device to capture game audio, or a microphone for direct input
-3. **Adjust buffer duration** — shorter = faster but less context, longer = more accurate
-4. **Toggle "Skip English"** — prevents translating English-to-English
-5. Click **Start Translating**
+3. Click **Start Translating**
 
-You do not need to pick a source language. Whisper detects it for each audio chunk.
+You do not need to pick a source language. The model detects it as people speak.
 
 The overlay appears on top of your game showing timestamped translations. Drag it to reposition.
 
 ## API Costs
 
-The app uses the OpenAI Whisper API which costs **$0.006 per minute** of audio.
+The app uses OpenAI's `gpt-realtime-translate` model, which costs **$0.034 per minute** of audio sent. That is about **$2 per hour**.
 
-| Mode | Cost | Notes |
-|------|------|-------|
-| Skip English OFF | ~$0.006/min | Single API call per chunk, translates everything |
-| Skip English ON | ~$0.012/min for foreign speech | Two calls (detect language + translate); English chunks cost one call |
+The audio is streamed for as long as translation is running, and OpenAI bills silence the same as speech. Click **Stop Translating** between matches. A loopback device sends nothing while your PC plays no sound at all.
 
-A typical CS2 session costs well under $1.
+Now and then the model hears a short line and does not translate it. The app then translates the transcript with a small text model (`gpt-6-luna`). That adds well under a cent per hour.
 
 ## Configuration
 
 All settings are configured through the GUI and persisted in `%APPDATA%\CS2Translator\settings.json`. The API key is never written to this file. Available options:
 
 - **Audio device** — any input device or speaker loopback
-- **Buffer duration** — 2-6 seconds of audio per chunk
-- **Skip English** — avoid translating English speech
+- **Overlay** — colours, font, size and caption count, by editing the file
 
 ## Troubleshooting
 
@@ -93,17 +87,19 @@ All settings are configured through the GUI and persisted in `%APPDATA%\CS2Trans
 - Run Python as administrator
 - Use **borderless windowed** mode in CS2 (not exclusive fullscreen)
 
-### Translations are slow
-- Reduce buffer duration (2-3 seconds)
+### Translations are slow or stop
 - Check your internet connection
-- If the log shows "Translation is falling behind; dropped a stale audio chunk", the API is slower than the audio. The app drops old audio to keep captions current. Turn off "Skip English" to halve the API calls per chunk.
+- If the log shows "Translation is falling behind; dropped stale audio", your connection cannot send audio as fast as it plays. The app drops old audio to keep captions current.
+- If the log shows "Realtime session ended", OpenAI closed the connection. The app reconnects by itself; OpenAI ends every session after an hour.
 
-### "Rate limited by OpenAI" error
-- The message after the colon comes from OpenAI. If it mentions quota, add credits to your OpenAI account.
+### "OpenAI refused the realtime session" error
+- The number in the message is the HTTP status. 429 means a rate limit or an empty balance: add credits to your OpenAI account. 403 or 404 means your key or project has no access to `gpt-realtime-translate`.
+
+### English teammates get captions
+- The app drops a caption when the model's transcript of the speech is English. Short or noisy English lines can be misheard as another language and still get a caption
 
 ### Hallucinated translations (e.g. "Thank you for watching")
-- This is a known Whisper issue with silence/noise — common hallucinations are filtered automatically
-- If it persists, try increasing the buffer duration
+- Speech models invent lines over silence and noise. The app drops captions that have no speech behind them, and a list of common invented lines
 
 ## Privacy
 
@@ -125,7 +121,7 @@ cs2-translator/
 ├── app.py              # Entry point
 ├── settings_window.py  # GUI settings and control window
 ├── overlay.py          # Translation overlay display
-├── translator.py       # OpenAI Whisper API integration
+├── translator.py       # OpenAI realtime translation session and caption filter
 ├── audio_capture.py    # Audio device enumeration and capture
 ├── config_manager.py   # Settings persistence (JSON + keyring)
 ├── docs/               # README screenshots
@@ -143,7 +139,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture, threading rules, co
 
 ## Credits
 
-- [OpenAI Whisper API](https://platform.openai.com/docs/guides/speech-to-text) for speech translation
+- [OpenAI realtime translation](https://developers.openai.com/api/docs/guides/realtime-translation) for speech translation
 - [PyAudioWPatch](https://github.com/s0d3s/PyAudioWPatch) for WASAPI loopback support
 
 ## License

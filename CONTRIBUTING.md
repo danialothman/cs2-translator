@@ -14,30 +14,32 @@ python build.py      # packages dist/CS2Translator/ with PyInstaller (needs `pip
 
 ## Architecture
 
-CS2 Translator captures audio from an input device or a WASAPI loopback device, sends fixed-length chunks to the OpenAI Whisper API (`whisper-1`), and shows English captions in an always-on-top Tkinter overlay. It does not touch the game process.
+CS2 Translator captures audio from an input device or a WASAPI loopback device, streams it to OpenAI's realtime translation API (`gpt-realtime-translate`) over one WebSocket session, and shows English captions in an always-on-top Tkinter overlay. It does not touch the game process.
 
 - **app.py** — entry point; starts `SettingsWindow`.
-- **settings_window.py** — `SettingsWindow`: main Tk window (API key, device picker, buffer duration, Skip English toggle, log panel). Owns the session lifecycle in `_start`/`_stop`.
-- **audio_capture.py** — `list_audio_devices()`, `ChunkAssembler` (downmixes and resamples each read to 16 kHz mono and emits WAV `bytes` once per buffer duration) and `AudioCaptureThread`, which feeds device reads to it.
-- **translator.py** — `translate_chunk()` sends one chunk to the translations endpoint and decides whether to show it. With Skip English on, it first calls the transcriptions endpoint to detect the language. It also filters known Whisper hallucinations. `TranslatorThread` pulls chunks from the queue and calls it.
-- **overlay.py** — `TranslationOverlay`: draggable, semi-transparent `Toplevel` showing the last N timestamped captions.
+- **settings_window.py** — `SettingsWindow`: main Tk window (API key, device picker, log panel). Owns the session lifecycle in `_start`/`_stop`.
+- **audio_capture.py** — `list_audio_devices()`, `StreamAssembler` (downmixes and resamples each read to 24 kHz mono and emits a 200 ms slice of PCM `bytes` at a time) and `AudioCaptureThread`, which feeds device reads to it.
+- **translator.py** — `RealtimeEngine` keeps a session to `/v1/realtime/translations` open on its own thread and reconnects when it ends. `CaptionBuilder` cuts the stream of translated words into captions, because the API sends no end-of-sentence event, and decides whether to show each one: it drops known invented lines, text with no source transcript near it, and captions whose source transcript is English (`is_english`). When the model transcribes a line and then sends no translation, it sends the transcript to a text model instead (`translate_text`, `gpt-6-luna`). `TranslatorThread` pulls slices from the queue and feeds them to the engine.
+- **overlay.py** — `TranslationOverlay`: draggable, semi-transparent `Toplevel` showing the last N timestamped captions, plus the caption still being spoken.
 - **config_manager.py** — settings in `%APPDATA%\CS2Translator\settings.json` (atomic write; only keys in `DEFAULTS` are loaded or saved). The API key lives in Windows Credential Manager via `keyring`, never in the JSON file.
 - **version.py** — `__version__`, bumped by release-please and shown in the window title.
 - **evals/** — live evaluation against the real API. See [evals/README.md](evals/README.md).
 
-Data flow: audio device → `AudioCaptureThread` → bounded `queue.Queue` → `TranslatorThread` → `root.after` → overlay.
+Data flow: audio device → `AudioCaptureThread` → bounded `queue.Queue` → `TranslatorThread` → `RealtimeEngine` → `root.after` → overlay.
 
 ## Threading rules
 
 - Tk runs on the main thread. Worker threads never touch widgets; they post through the `post()` helper in `_start`, which uses `root.after`.
-- Each Start creates a new `threading.Event`, queue and overlay. Never reuse or `clear()` a session's stop event: threads from a stopped session may still be finishing an API call.
+- Each Start creates a new `threading.Event`, queue and overlay. Never reuse or `clear()` a session's stop event: threads from a stopped session may still be closing their connection.
 - `post()` runs a callback only while `self.overlay` is still that session's overlay. This drops late results after Stop, yet still shows errors that a worker reports after it sets its own stop event (for example, an auth failure).
-- The audio queue holds `AUDIO_QUEUE_SIZE` (2) chunks. When it is full, the capture thread drops the oldest chunk so latency stays bounded.
-- Retries and timeouts come from the OpenAI client (`MAX_RETRIES`, `REQUEST_TIMEOUT` in `translator.py`). Do not add a manual retry loop around it.
+- The audio queue holds `AUDIO_QUEUE_SIZE` (10) slices, two seconds of audio. When it is full, the capture thread drops the oldest slice so latency stays bounded.
+- `RealtimeEngine.feed()` never waits for a connection. While there is no session it keeps the last few seconds of audio, and the engine's own thread connects, with a delay that doubles after each failed attempt (`RETRY_MIN` to `RETRY_MAX`). Keep reconnecting there; do not add a second retry loop around `feed()`.
+- Captions are reported from the engine's thread, not from `TranslatorThread`. They go through `post()` like everything else.
 
 ## Constraints
 
-- The translations endpoint takes no `language` parameter; Whisper detects the source language. Do not add a source-language setting unless something consumes it.
+- The translation session accepts only an output language, an optional source transcript and noise reduction. The model detects the source language and takes no prompt or vocabulary; only the text-model fallback has instructions (`TEXT_INSTRUCTIONS`). Do not add a setting unless something consumes it.
+- OpenAI bills every second of audio sent, silence included. Send nothing while translation is stopped.
 - Keep the app free of game-process access (no injection, no memory reads). The README's anti-cheat statement depends on it.
 - Never log or persist the API key.
 
@@ -45,15 +47,15 @@ Data flow: audio device → `AudioCaptureThread` → bounded `queue.Queue` → `
 
 There are no unit tests or lint configuration yet. Audio capture and the GUI need Windows to run end to end.
 
-`evals/` measures translation quality with a real API key. Keep per-chunk decisions in `translate_chunk` and chunking in `ChunkAssembler`, so the evals keep covering the code that ships. Run this before and after any change to capture, chunking, filtering or the model:
+`evals/` measures translation quality with a real API key. Keep caption decisions in `CaptionBuilder` and slicing in `StreamAssembler`, so the evals keep covering the code that ships. Run this before and after any change to capture, slicing, filtering or the model:
 
 ```bash
 pip install -r evals/requirements.txt
 python -m evals.run --set full --dry-run                           # cost estimate
-python -m evals.run --set full --compare evals/baseline-full.json  # live run
+python -m evals.run --set full --max-cost 1 --public-only --compare evals/baseline-full.json  # live run
 ```
 
-A live run costs money. Start with `--dry-run`. Responses are cached, so a rerun with no pipeline change is free.
+A live run costs money: about $0.45 for the full set. Start with `--dry-run`. Each session's transcript events are cached, so a rerun is free unless the audio sent changes; a change to `CaptionBuilder` alone is scored from the cache, apart from a few text-model calls that cost a fraction of a cent.
 
 ## Commits and versions
 

@@ -12,13 +12,13 @@ import time
 
 from config_manager import load_settings, save_settings, load_api_key, save_api_key
 from audio_capture import list_audio_devices, AudioCaptureThread
-from translator import TranslatorThread
+from translator import PRICE_PER_MINUTE, RealtimeEngine, TranslatorThread
 from overlay import TranslationOverlay
 from version import __version__
 
-# Audio chunks waiting for translation. Kept small so captions stay current:
-# when the API falls behind, the capture thread drops the oldest chunk.
-AUDIO_QUEUE_SIZE = 2
+# Audio slices (200 ms each) waiting to be sent. Kept small so captions stay
+# current: when sending falls behind, the capture thread drops the oldest.
+AUDIO_QUEUE_SIZE = 10
 
 
 class _TkLogHandler(logging.Handler):
@@ -39,7 +39,7 @@ class SettingsWindow:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title(f"CS2 Voice Translator v{__version__}")
-        self.root.geometry("460x650")
+        self.root.geometry("460x560")
         self.root.resizable(False, True)
 
         self.settings = load_settings()
@@ -86,31 +86,13 @@ class SettingsWindow:
             side="right", padx=(6, 0),
         )
 
-        # ─ Buffer duration ─
-        ttk.Label(self.root, text="Buffer Duration (seconds)").pack(anchor="w", **pad)
-        buf_frame = ttk.Frame(self.root)
-        buf_frame.pack(fill="x", padx=12)
-        self.buffer_var = tk.DoubleVar(value=self.settings.get("buffer_duration", 3.0))
-        self.buffer_scale = ttk.Scale(
-            buf_frame, from_=2.0, to=6.0, variable=self.buffer_var,
-            orient="horizontal", command=self._on_buffer_change,
-        )
-        self.buffer_scale.pack(side="left", fill="x", expand=True)
-        self.buffer_label = ttk.Label(buf_frame, text=f"{self.buffer_var.get():.1f}s", width=5)
-        self.buffer_label.pack(side="right")
-
-        # ─ Skip English toggle ─
-        self.skip_english_var = tk.BooleanVar(value=self.settings.get("skip_english", True))
-        ttk.Checkbutton(
-            self.root, text="Skip English audio (don't translate English to English)",
-            variable=self.skip_english_var,
-        ).pack(anchor="w", padx=12, pady=(8, 0))
+        # ─ Cost ─
         ttk.Label(
             self.root,
-            text="OFF = 1 API call/chunk ($0.006/min)  |  ON = 2 calls for foreign speech ($0.012/min)",
+            text=f"Costs about ${PRICE_PER_MINUTE * 60:.2f} per hour while translating, silence included.",
             foreground="gray",
             font=("Segoe UI", 8),
-        ).pack(anchor="w", padx=28)
+        ).pack(anchor="w", padx=12, pady=(8, 0))
 
         # ─ Start / Stop ─
         ttk.Separator(self.root).pack(fill="x", padx=12, pady=10)
@@ -150,7 +132,6 @@ class SettingsWindow:
 
         # Color tags for log
         self.log_text.tag_configure("translation", foreground="#4ec9b0")
-        self.log_text.tag_configure("skipped", foreground="#888888")
         self.log_text.tag_configure("filtered", foreground="#666666")
         self.log_text.tag_configure("error", foreground="#f44747")
         self.log_text.tag_configure("info", foreground="#cccccc")
@@ -168,9 +149,8 @@ class SettingsWindow:
         logging.getLogger().addHandler(handler)
         logging.getLogger().setLevel(logging.INFO)
 
-        # Suppress noisy HTTP request logs from openai/httpx
-        logging.getLogger("httpx").setLevel(logging.WARNING)
-        logging.getLogger("openai").setLevel(logging.WARNING)
+        # Keep the WebSocket library's own messages out of the panel
+        logging.getLogger("websocket").setLevel(logging.WARNING)
 
     def _append_log(self, message: str):
         """Thread-safe: schedule log append on main thread."""
@@ -186,8 +166,6 @@ class SettingsWindow:
         msg_lower = message.lower()
         if "translation:" in msg_lower:
             tag = "translation"
-        elif "skipped" in msg_lower:
-            tag = "skipped"
         elif "filtered" in msg_lower:
             tag = "filtered"
         elif "error" in msg_lower:
@@ -203,9 +181,6 @@ class SettingsWindow:
 
     def _toggle_key_visibility(self):
         self.api_key_entry.config(show="" if self.show_key_var.get() else "*")
-
-    def _on_buffer_change(self, _):
-        self.buffer_label.config(text=f"{self.buffer_var.get():.1f}s")
 
     def _refresh_devices(self):
         self.devices = list_audio_devices()
@@ -249,22 +224,17 @@ class SettingsWindow:
             messagebox.showwarning("No Audio Device", "No audio input devices found.")
             return
 
-        buffer_dur = self.buffer_var.get()
-        skip_english = self.skip_english_var.get()
-
         # Persist settings. A failure here must not block translation.
         save_api_key(api_key)
         self.settings["audio_device_index"] = device["index"]
         self.settings["audio_loopback"] = device["loopback"]
-        self.settings["buffer_duration"] = buffer_dur
-        self.settings["skip_english"] = skip_english
         try:
             save_settings(self.settings)
         except OSError as e:
             logging.error("Could not save settings: %s", e)
 
         # Each session gets its own stop event, queue and overlay. Threads from
-        # a stopped session may still be finishing an API call; they hold the
+        # a stopped session may still be closing their connection; they hold the
         # old, set event, so they exit and cannot feed the new session.
         stop_event = threading.Event()
         audio_queue = queue.Queue(maxsize=AUDIO_QUEUE_SIZE)
@@ -291,7 +261,6 @@ class SettingsWindow:
 
         self.capture_thread = AudioCaptureThread(
             device_index=device["index"],
-            buffer_duration=buffer_dur,
             output_queue=audio_queue,
             stop_event=stop_event,
             on_error=on_error,
@@ -300,10 +269,12 @@ class SettingsWindow:
             device_rate=device["default_rate"],
         )
         self.translator_thread = TranslatorThread(
-            api_key=api_key,
-            skip_english=skip_english,
+            engine=RealtimeEngine(
+                api_key,
+                on_caption=lambda text: post(overlay.add_caption, text),
+                on_partial=lambda text: post(overlay.set_partial, text),
+            ),
             input_queue=audio_queue,
-            on_translation=lambda text: post(overlay.add_caption, text),
             on_error=on_error,
             stop_event=stop_event,
         )

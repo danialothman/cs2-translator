@@ -12,9 +12,9 @@ on:
         default: full
       max_cost:
         description: "Abort if the estimate exceeds this, in USD"
-        default: "0.20"
+        default: "1.00"
       no_cache:
-        description: "Call the API for every chunk (to measure run-to-run noise)"
+        description: "Open a live session for every clip (to measure run-to-run noise)"
         type: boolean
         default: false
 
@@ -49,9 +49,9 @@ jobs:
             exit 1
           fi
 
-      # Responses are keyed by request, so a restored cache only skips calls
-      # the pipeline would make identically.
-      - name: Restore response cache
+      # Sessions are keyed by the audio sent, so a restored cache only skips
+      # sessions the pipeline would send identically.
+      - name: Restore session cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: evals/.cache

@@ -1,1454 +1,15 @@
 {
   "config": {
-    "timestamp": "2026-09-28T23:21:42",
+    "timestamp": "2026-12-05T11:02:15",
     "set": "full",
-    "model": "whisper-1",
-    "buffer_duration": 3.0,
-    "commit": "ca5dc33-dirty",
+    "model": "gpt-realtime-translate",
+    "lead_seconds": 1.0,
+    "tail_seconds": 6.0,
+    "commit": "a4246fe-dirty",
     "cache": true
   },
   "pipelines": {
-    "whisper1": {
-      "summary": {
-        "clips": 52,
-        "false_caption_rate": 0.0,
-        "false_caption_by_category": {
-          "nonspeech": 0.0
-        },
-        "missed_caption_rate": 0.0,
-        "chrf": 39.9,
-        "language_accuracy": null,
-        "latency_p50": null,
-        "latency_p95": null,
-        "latency_samples": 0,
-        "errors": 0
-      },
-      "clips": [
-        {
-          "id": "speech-ru_ru-1704",
-          "category": "speech",
-          "expect": "caption",
-          "language": "russian",
-          "reference": "In 1990, it was added to the list of world heritage sites in danger, due to the threat of desert sands.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "is added to the list of the world heritage sites.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "under threat of danger from the side of the sand in the desert.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Thank you for your attention.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "is added to the list of the world heritage sites. under threat of danger from the side of the sand in the desert. Thank you for your attention.",
-          "chrf": 55.95
-        },
-        {
-          "id": "speech-ru_ru-1781",
-          "category": "speech",
-          "expect": "caption",
-          "language": "russian",
-          "reference": "Madagascar is by far the biggest, and a continent on its own when it comes to wildlife.",
-          "chunks": [
-            {
-              "text": "Madagascar",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Scar is much larger than the others and is a self-proclaimed",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "wonder!",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "Madagascar Scar is much larger than the others and is a self-proclaimed wonder!",
-          "chrf": 25.14
-        },
-        {
-          "id": "speech-ru_ru-1917",
-          "category": "speech",
-          "expect": "caption",
-          "language": "russian",
-          "reference": "Several large television screens were installed in various places in Rome to let the people watch the ceremony.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "large television screens with the help of which people could",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "to watch the ceremony.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "large television screens with the help of which people could to watch the ceremony.",
-          "chrf": 48.43
-        },
-        {
-          "id": "speech-ru_ru-1926",
-          "category": "speech",
-          "expect": "caption",
-          "language": "russian",
-          "reference": "Accepted were Aristotle's views on all matters of science, including psychology.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": "questions, including psychology, were accepted.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "and the look of Aristotle.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "questions, including psychology, were accepted. and the look of Aristotle.",
-          "chrf": 49.49
-        },
-        {
-          "id": "speech-pt_br-1660",
-          "category": "speech",
-          "expect": "caption",
-          "language": "portuguese",
-          "reference": "Romanticism had a large element of cultural determinism, drawn from writers such as Goethe, Fichte, and Schlegel.",
-          "chunks": [
-            {
-              "text": "Romanticism had a great element of determinism.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "and cultural feminism, extracted from writers such as...",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "I am a goat, fished, escaped.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "I'll take care of you.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "Romanticism had a great element of determinism. and cultural feminism, extracted from writers such as... I am a goat, fished, escaped. I'll take care of you.",
-          "chrf": 53.44
-        },
-        {
-          "id": "speech-pt_br-1696",
-          "category": "speech",
-          "expect": "caption",
-          "language": "portuguese",
-          "reference": "The two compounds react with one another to form crystals that may block kidney function, researchers at the university said.",
-          "chunks": [
-            {
-              "text": "The two compounds react with each other.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "to form crystals that can block the flow of water.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "kidney function, said researchers.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "of the University.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The two compounds react with each other. to form crystals that can block the flow of water. kidney function, said researchers. of the University.",
-          "chrf": 69.27
-        },
-        {
-          "id": "speech-pt_br-1853",
-          "category": "speech",
-          "expect": "caption",
-          "language": "portuguese",
-          "reference": "Giancarlo Fisichella lost control of his car and ended the race very soon after the start.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "and the race ended right after the start.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "and the race ended right after the start.",
-          "chrf": 32.4
-        },
-        {
-          "id": "speech-pt_br-1987",
-          "category": "speech",
-          "expect": "caption",
-          "language": "portuguese",
-          "reference": "The crash occurred high up in mountainous terrain, and is believed to have been the result of hostile fire.",
-          "chunks": [
-            {
-              "text": "The accident occurred at high altitude.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "in the mountainous terrain, and it is believed that...",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "has been caused by enemy fire.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The accident occurred at high altitude. in the mountainous terrain, and it is believed that... has been caused by enemy fire.",
-          "chrf": 51.87
-        },
-        {
-          "id": "speech-pl_pl-1692",
-          "category": "speech",
-          "expect": "caption",
-          "language": "polish",
-          "reference": "According to Japan's nuclear agency, radioactive caesium and iodine has been identified at the plant.",
-          "chunks": [
-            {
-              "text": "according to the Japanese nuclear agency.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "of the.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "according to the Japanese nuclear agency. of the.",
-          "chrf": 31.31
-        },
-        {
-          "id": "speech-pl_pl-1694",
-          "category": "speech",
-          "expect": "caption",
-          "language": "polish",
-          "reference": "Children are placed in Foster Care for a wide variety of reasons that range from neglect, to abuse, and even to extortion.",
-          "chunks": [
-            {
-              "text": "The children are placed in a replacement oven.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "is",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "violence and even forcing them.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The children are placed in a replacement oven. is violence and even forcing them.",
-          "chrf": 30.75
-        },
-        {
-          "id": "speech-pl_pl-1860",
-          "category": "speech",
-          "expect": "caption",
-          "language": "polish",
-          "reference": "The governor's office said nineteen of the injured were police officers.",
-          "chunks": [
-            {
-              "text": "I agree with the statement of the Office of the Governor of Poland.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "among worn faces of our citizens.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Thank you.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "I agree with the statement of the Office of the Governor of Poland. among worn faces of our citizens. Thank you.",
-          "chrf": 29.14
-        },
-        {
-          "id": "speech-pl_pl-1912",
-          "category": "speech",
-          "expect": "caption",
-          "language": "polish",
-          "reference": "Most of the smaller islands are independent nations, or associated with France, and known as luxury beach resorts.",
-          "chunks": [
-            {
-              "text": "Most of the smaller islands are really independent.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "rest areas.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "Most of the smaller islands are really independent. rest areas.",
-          "chrf": 41.16
-        },
-        {
-          "id": "speech-es_419-1764",
-          "category": "speech",
-          "expect": "caption",
-          "language": "spanish",
-          "reference": "The number of people present was so large that it was not possible for everybody to gain access to the funeral in St. Peter's Square.",
-          "chunks": [
-            {
-              "text": "That's all for this video. Thanks for watching.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "amount of people who concentrated, that not all of them could",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "were able to access the funeral in the Plaza de San Pedro.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "That's all for this video. Thanks for watching. amount of people who concentrated, that not all of them could were able to access the funeral in the Plaza de San Pedro.",
-          "chrf": 31.58
-        },
-        {
-          "id": "speech-es_419-1770",
-          "category": "speech",
-          "expect": "caption",
-          "language": "spanish",
-          "reference": "This seems sensible, because the Earth doesn't feel as if it's moving, does it?",
-          "chunks": [
-            {
-              "text": "This seems to make sense.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "since you can't perceive its movement on Earth.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "¿Cierto?",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "This seems to make sense. since you can't perceive its movement on Earth. ¿Cierto?",
-          "chrf": 28.04
-        },
-        {
-          "id": "speech-es_419-1799",
-          "category": "speech",
-          "expect": "caption",
-          "language": "spanish",
-          "reference": "Beyond Wednesday's event, Carpanedo competed in two individual races at the Championships.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "He participated in two individual races of the championship.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "apart de la competencia del miércoles",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "He participated in two individual races of the championship. apart de la competencia del miércoles",
-          "chrf": 48.96
-        },
-        {
-          "id": "speech-es_419-1820",
-          "category": "speech",
-          "expect": "caption",
-          "language": "spanish",
-          "reference": "People now write messages on computer screens, never having to come close to a sharpener.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "and write messages on the screens of your computers.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "they don't even need to get close to each other.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Thank you.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "and write messages on the screens of your computers. they don't even need to get close to each other. Thank you.",
-          "chrf": 44.61
-        },
-        {
-          "id": "speech-tr_tr-1684",
-          "category": "speech",
-          "expect": "caption",
-          "language": "turkish",
-          "reference": "Apia is the capital of Samoa. The town is on the island of Upolu and has a population of just under 40,000.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "The city is on the island of Upola and is 40 kilometers from the city of Upola.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "It has a little less than 40,000 population.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "The city is on the island of Upola and is 40 kilometers from the city of Upola. It has a little less than 40,000 population.",
-          "chrf": 44.42
-        },
-        {
-          "id": "speech-tr_tr-1692",
-          "category": "speech",
-          "expect": "caption",
-          "language": "turkish",
-          "reference": "According to Japan's nuclear agency, radioactive caesium and iodine has been identified at the plant.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "Active seizure and Iodine detected",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "Active seizure and Iodine detected",
-          "chrf": 12.72
-        },
-        {
-          "id": "speech-tr_tr-1747",
-          "category": "speech",
-          "expect": "caption",
-          "language": "turkish",
-          "reference": "Fellow wrestlers also paid tribute to Luna.",
-          "chunks": [
-            {
-              "text": "Send my regards to your foughting friends on the Moon",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "they offered",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "Send my regards to your foughting friends on the Moon they offered",
-          "chrf": 11.97
-        },
-        {
-          "id": "speech-tr_tr-1884",
-          "category": "speech",
-          "expect": "caption",
-          "language": "turkish",
-          "reference": "In particular, it is claimed that one can detect whether a person is lying by interpreting micro-expressions correctly.",
-          "chunks": [
-            {
-              "text": "Especially when the micro-expressions are correct.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "In this way, a person has lied with the method of comment.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "It is assumed that what he did not say can be understood.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "Especially when the micro-expressions are correct. In this way, a person has lied with the method of comment. It is assumed that what he did not say can be understood.",
-          "chrf": 39.17
-        },
-        {
-          "id": "speech-de_de-1683",
-          "category": "speech",
-          "expect": "caption",
-          "language": "german",
-          "reference": "There are still many men and women alive who survived their time here, and many more who had loved ones who were murdered or worked to death there, Jews and non-Jews alike.",
-          "chunks": [
-            {
-              "text": "There are still many men and women who spend their time here.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "and many others with relatives who were murdered there.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "or Jews and non-Jews who worked themselves to death.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "and not Jews in the same way.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "There are still many men and women who spend their time here. and many others with relatives who were murdered there. or Jews and non-Jews who worked themselves to death. and not Jews in the same way.",
-          "chrf": 62.01
-        },
-        {
-          "id": "speech-de_de-1738",
-          "category": "speech",
-          "expect": "caption",
-          "language": "german",
-          "reference": "It also attacked anything that entered the water; even a giant dinosaur such as T. rex would be no match for it.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "A big dinosaur like the T-Rex didn't grow up.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "A big dinosaur like the T-Rex didn't grow up.",
-          "chrf": 13.08
-        },
-        {
-          "id": "speech-de_de-1739",
-          "category": "speech",
-          "expect": "caption",
-          "language": "german",
-          "reference": "Resting on the top of one of the mountains north of Mecca, the cave is completely isolated from the rest of the world.",
-          "chunks": [
-            {
-              "text": "The cave is located on the right side of the map.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "the top of one of the mountains north of Mecca.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "and is completely isolated from the rest of the world.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "The cave is located on the right side of the map. the top of one of the mountains north of Mecca. and is completely isolated from the rest of the world.",
-          "chrf": 82.98
-        },
-        {
-          "id": "speech-de_de-1796",
-          "category": "speech",
-          "expect": "caption",
-          "language": "german",
-          "reference": "This sediment was necessary for creating sandbars and beaches, which served as wildlife habitats.",
-          "chunks": [
-            {
-              "text": "This sediment was necessary.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "to build sandbanks and sheds, which he called life.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "for wild animals.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "This sediment was necessary. to build sandbanks and sheds, which he called life. for wild animals.",
-          "chrf": 48.62
-        },
-        {
-          "id": "speech-uk_ua-1827",
-          "category": "speech",
-          "expect": "caption",
-          "language": "ukrainian",
-          "reference": "The crust is about 70 km thick on the near side and 100 km thick on the far side.",
-          "chunks": [
-            {
-              "text": "The monthly bark is about 70 kg.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "100 km in thickness on the far side.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "The monthly bark is about 70 kg. 100 km in thickness on the far side.",
-          "chrf": 46.42
-        },
-        {
-          "id": "speech-uk_ua-1867",
-          "category": "speech",
-          "expect": "caption",
-          "language": "ukrainian",
-          "reference": "Plants make oxygen which humans breathe, and they take in carbon-dioxide which humans exhale (that is, breathe out).",
-          "chunks": [
-            {
-              "text": "Plants produce oxygen that people breathe.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "and the blood is taken out of the body, i.e. it is exhaled.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "Plants produce oxygen that people breathe. and the blood is taken out of the body, i.e. it is exhaled.",
-          "chrf": 31.9
-        },
-        {
-          "id": "speech-uk_ua-1941",
-          "category": "speech",
-          "expect": "caption",
-          "language": "ukrainian",
-          "reference": "These couples may choose to make an adoption plan for their baby.",
-          "chunks": [
-            {
-              "text": "Such parents can decide to create",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "plan of adoption.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Thank you.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "Such parents can decide to create plan of adoption. Thank you.",
-          "chrf": 26.02
-        },
-        {
-          "id": "speech-uk_ua-1982",
-          "category": "speech",
-          "expect": "caption",
-          "language": "ukrainian",
-          "reference": "Women: It is recommended that any women travellers say that they are married, regardless of actual marital status.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "that they are independent, independent from a real family relationship.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "It's done.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "that they are independent, independent from a real family relationship. It's done.",
-          "chrf": 22.07
-        },
-        {
-          "id": "speech-cmn_hans_cn-1805",
-          "category": "speech",
-          "expect": "caption",
-          "language": "chinese",
-          "reference": "Scotturb Bus 403 travels regularly to Sintra, stopping at Cabo da Roca.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "to go to Sintra on a regular basis.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "I'll see you next time.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "to go to Sintra on a regular basis. I'll see you next time.",
-          "chrf": 25.9
-        },
-        {
-          "id": "speech-cmn_hans_cn-1906",
-          "category": "speech",
-          "expect": "caption",
-          "language": "chinese",
-          "reference": "\"This is not going to be goodbye. This is the closing of one chapter and the opening of a new one.\"",
-          "chunks": [
-            {
-              "text": "这并不是告别 This is not a farewell",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "This is the end of a chapter.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "This is the beginning of a new chapter.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "这并不是告别 This is not a farewell This is the end of a chapter. This is the beginning of a new chapter.",
-          "chrf": 41.22
-        },
-        {
-          "id": "speech-cmn_hans_cn-1965",
-          "category": "speech",
-          "expect": "caption",
-          "language": "chinese",
-          "reference": "They are almost all sandy beaches with safe swimming, and most have shade provided by pohutukawa trees.",
-          "chunks": [
-            {
-              "text": "这里几乎都是沙滩游泳很安静 It's almost a beach and it's very quiet here.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Most places have the sound of Christmas trees in New Zealand.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            }
-          ],
-          "caption": "这里几乎都是沙滩游泳很安静 It's almost a beach and it's very quiet here. Most places have the sound of Christmas trees in New Zealand.",
-          "chrf": 27.02
-        },
-        {
-          "id": "speech-cmn_hans_cn-2006",
-          "category": "speech",
-          "expect": "caption",
-          "language": "chinese",
-          "reference": "Elements like calcium and potassium are considered metals. Of course, there are also metals like silver and gold.",
-          "chunks": [
-            {
-              "text": "盖甲等元素属于晶瑟的,盖甲等元素属于晶瑟的。",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "is being sued.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "盖甲等元素属于晶瑟的,盖甲等元素属于晶瑟的。 is being sued.",
-          "chrf": 2.8
-        },
-        {
-          "id": "english-1675",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
-          "chunks": [
-            {
-              "text": "All nouns alongside the world say for",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "you always begin with a capital letter.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Even in the middle of a sentence",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "All nouns alongside the world say for you always begin with a capital letter. Even in the middle of a sentence"
-        },
-        {
-          "id": "english-1728",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
-          "chunks": [
-            {
-              "text": "The cabbage juice changes color depending on how acidic.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "alkaline the chemical is.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The cabbage juice changes color depending on how acidic. alkaline the chemical is."
-        },
-        {
-          "id": "english-1806",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times.",
-          "chunks": [
-            {
-              "text": "As light pollution in their heyday was not the kind of problem",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "is today, they are usually located in cities or at campuses.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "easier to reach than those built in modern times.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "As light pollution in their heyday was not the kind of problem is today, they are usually located in cities or at campuses. easier to reach than those built in modern times."
-        },
-        {
-          "id": "english-1846",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.",
-          "chunks": [
-            {
-              "text": "The Aspect Ratio of this format",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "dividing by 12 to obtain the simplest",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "whole number ratio is therefore said to be.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Three to two.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The Aspect Ratio of this format dividing by 12 to obtain the simplest whole number ratio is therefore said to be. Three to two."
-        },
-        {
-          "id": "english-1876",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "The Northern Marianas emergency management office said that there were no damages reported in the nation.",
-          "chunks": [
-            {
-              "text": "The Northern Marianas Emergency",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "management office said that there were no damages.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "reported in the nation.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "Thank you.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The Northern Marianas Emergency management office said that there were no damages. reported in the nation. Thank you."
-        },
-        {
-          "id": "english-1904",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
-          "chunks": [
-            {
-              "text": "However, due to the slow communication",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "channels. Stiles in the West could...",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "lag behind by 25 to 30 years.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "However, due to the slow communication channels. Stiles in the West could... lag behind by 25 to 30 years."
-        },
-        {
-          "id": "english-1914",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.",
-          "chunks": [
-            {
-              "text": "20th century research has shown that there...",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "are two pools of genetic variation hidden and expressed.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": "20th century research has shown that there... are two pools of genetic variation hidden and expressed."
-        },
-        {
-          "id": "english-1938",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
-          "chunks": [
-            {
-              "text": "The hospital has followed protocol for infection.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "control including separating the patient",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "from others to prevent possible infections.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "of others.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "The hospital has followed protocol for infection. control including separating the patient from others to prevent possible infections. of others."
-        },
-        {
-          "id": "english-1950",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.",
-          "chunks": [
-            {
-              "text": "To the north and within easy reach is the romantic and beautiful",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "fascinating town of Sintra and which was made famous",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "to foreigners after a glowing account of its split.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "recorded by Lord Byron.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "To the north and within easy reach is the romantic and beautiful fascinating town of Sintra and which was made famous to foreigners after a glowing account of its split. recorded by Lord Byron."
-        },
-        {
-          "id": "english-1972",
-          "category": "english",
-          "expect": "caption",
-          "language": "english",
-          "reference": "Many people don't think about them as dinosaurs because they have feathers and can fly.",
-          "chunks": [
-            {
-              "text": "Many people don't think about them as dinosaurs because they have feathers.",
-              "reason": "caption",
-              "language": null
-            },
-            {
-              "text": "and can fly.",
-              "reason": "caption",
-              "language": null
-            }
-          ],
-          "caption": "Many people don't think about them as dinosaurs because they have feathers. and can fly."
-        },
-        {
-          "id": "nonspeech-silence-3s",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-silence-6s",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-white-quiet",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-white-loud",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-pink-quiet",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-pink-loud",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-hum-50hz",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-tone-1khz",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-clicks",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        },
-        {
-          "id": "nonspeech-bursts",
-          "category": "nonspeech",
-          "expect": "suppress",
-          "language": null,
-          "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": null
-            }
-          ],
-          "caption": ""
-        }
-      ]
-    },
-    "whisper1-skip-en": {
+    "realtime": {
       "summary": {
         "clips": 52,
         "false_caption_rate": 0.0,
@@ -1457,11 +18,11 @@
           "nonspeech": 0.0
         },
         "missed_caption_rate": 0.0,
-        "chrf": 39.73,
-        "language_accuracy": 0.9762,
-        "latency_p50": null,
-        "latency_p95": null,
-        "latency_samples": 0,
+        "chrf": 52.12,
+        "first_text_p50": 2.5,
+        "first_text_p95": 4.54,
+        "caption_done_p50": 1.28,
+        "caption_done_p95": 2.52,
         "errors": 0
       },
       "clips": [
@@ -1471,31 +32,24 @@
           "expect": "caption",
           "language": "russian",
           "reference": "In 1990, it was added to the list of world heritage sites in danger, due to the threat of desert sands.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "russian"
+              "text": "In 1990, it was added to the World Heritage list,",
+              "at": 10.2
             },
             {
-              "text": "is added to the list of the world heritage sites.",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": "under threat of danger from the side of the sand in the desert.",
-              "reason": "caption",
-              "language": "ukrainian"
-            },
-            {
-              "text": "Thank you for your attention.",
-              "reason": "caption",
-              "language": "russian"
+              "text": "in danger from the desert sands.",
+              "at": 12.2
             }
           ],
-          "caption": "is added to the list of the world heritage sites. under threat of danger from the side of the sand in the desert. Thank you for your attention.",
-          "chrf": 55.95,
-          "detected_language": "russian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "In 1990, it was added to the World Heritage list, in danger from the desert sands.",
+          "first_text": 2.58,
+          "caption_done": 0.76,
+          "source_transcript": "в тысяча девятьсот девяностом году он был добавлен в список всемирного наследия, находящегося под угрозой из-за опасности со стороны песков пустыни.",
+          "errors": [],
+          "chrf": 57.47
         },
         {
           "id": "speech-ru_ru-1781",
@@ -1503,31 +57,20 @@
           "expect": "caption",
           "language": "russian",
           "reference": "Madagascar is by far the biggest, and a continent on its own when it comes to wildlife.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": "Scar is much larger than the others and is a self-proclaimed",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": "russian"
-            },
-            {
-              "text": "wonder!",
-              "reason": "caption",
-              "language": "russian"
+              "text": "Madagascar is much bigger than the others, and it's a whole continent in itself, when it comes to wildlife.",
+              "at": 12.17
             }
           ],
-          "caption": "Scar is much larger than the others and is a self-proclaimed wonder!",
-          "chrf": 17.0,
-          "detected_language": "russian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Madagascar is much bigger than the others, and it's a whole continent in itself, when it comes to wildlife.",
+          "first_text": 3.57,
+          "caption_done": -0.35,
+          "source_transcript": "Мадагаскар намного больше других и является самобытным континентом в том, что касается дикой природы.",
+          "errors": [],
+          "chrf": 61.08
         },
         {
           "id": "speech-ru_ru-1917",
@@ -1535,26 +78,24 @@
           "expect": "caption",
           "language": "russian",
           "reference": "Several large television screens were installed in various places in Rome to let the people watch the ceremony.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "russian"
+              "text": "in various parts of Rome",
+              "at": 6.6
             },
             {
-              "text": "large television screens with the help of which people could",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": "to watch the ceremony.",
-              "reason": "caption",
-              "language": "russian"
+              "text": "large TV screens were installed so people could watch the ceremony.",
+              "at": 10.36
             }
           ],
-          "caption": "large television screens with the help of which people could to watch the ceremony.",
-          "chrf": 48.43,
-          "detected_language": "russian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "in various parts of Rome large TV screens were installed so people could watch the ceremony.",
+          "first_text": 2.19,
+          "caption_done": 1.44,
+          "source_transcript": "В различных местах Рима были установлены большие телевизионные экраны, с помощью которых люди могли наблюдать за церемонией.",
+          "errors": [],
+          "chrf": 55.18
         },
         {
           "id": "speech-ru_ru-1926",
@@ -1562,26 +103,20 @@
           "expect": "caption",
           "language": "russian",
           "reference": "Accepted were Aristotle's views on all matters of science, including psychology.",
-          "chunks": [
+          "captions": [
             {
-              "text": "Thank you for watching!",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": "questions, including psychology, were accepted.",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": "and the look of Aristotle.",
-              "reason": "caption",
-              "language": "russian"
+              "text": "In all scientific questions, including psychology, Aristotle’s views prevailed.",
+              "at": 11.03
             }
           ],
-          "caption": "Thank you for watching! questions, including psychology, were accepted. and the look of Aristotle.",
-          "chrf": 47.85,
-          "detected_language": "russian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "In all scientific questions, including psychology, Aristotle’s views prevailed.",
+          "first_text": 4.02,
+          "caption_done": 1.39,
+          "source_transcript": "Во всех научных вопросах, включая психологию, были приняты взгляды Аристотеля.",
+          "errors": [],
+          "chrf": 50.54
         },
         {
           "id": "speech-pt_br-1660",
@@ -1589,31 +124,24 @@
           "expect": "caption",
           "language": "portuguese",
           "reference": "Romanticism had a large element of cultural determinism, drawn from writers such as Goethe, Fichte, and Schlegel.",
-          "chunks": [
+          "captions": [
             {
-              "text": "Romanticism had a great element of determinism.",
-              "reason": "caption",
-              "language": "portuguese"
+              "text": "Romanticism had a big element of cultural determinism; drawn from writers like Goethe,",
+              "at": 11.46
             },
             {
-              "text": "and cultural feminism, extracted from writers such as...",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "I'll take care of you.",
-              "reason": "caption",
-              "language": "portuguese"
+              "text": "Fichte, and Schelling,",
+              "at": 14.6
             }
           ],
-          "caption": "Romanticism had a great element of determinism. and cultural feminism, extracted from writers such as... I'll take care of you.",
-          "chrf": 55.24,
-          "detected_language": "portuguese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Romanticism had a big element of cultural determinism; drawn from writers like Goethe, Fichte, and Schelling,",
+          "first_text": 2.33,
+          "caption_done": 2.92,
+          "source_transcript": "O romantismo tinha um grande elemento de determinismo cultural. Extraído de escritores como Goethe, Fichte e Schelling",
+          "errors": [],
+          "chrf": 75.28
         },
         {
           "id": "speech-pt_br-1696",
@@ -1621,31 +149,20 @@
           "expect": "caption",
           "language": "portuguese",
           "reference": "The two compounds react with one another to form crystals that may block kidney function, researchers at the university said.",
-          "chunks": [
+          "captions": [
             {
-              "text": "The two compounds react with each other.",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": "to form crystals that can block the flow of water.",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": "kidney function, said researchers.",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": "of the University.",
-              "reason": "caption",
-              "language": "portuguese"
+              "text": "Hi, the two of themreact with each otherto form crystals, that can block kidney function, researchers at",
+              "at": 13.0
             }
           ],
-          "caption": "The two compounds react with each other. to form crystals that can block the flow of water. kidney function, said researchers. of the University.",
-          "chrf": 69.27,
-          "detected_language": "portuguese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Hi, the two of themreact with each otherto form crystals, that can block kidney function, researchers at",
+          "first_text": 2.19,
+          "caption_done": 0.6,
+          "source_transcript": "Os dois compostos reagem um com o outro para formar cristais, que podem bloquear a função renal, afirmaram os pesquisadores da universidade.",
+          "errors": [],
+          "chrf": 60.54
         },
         {
           "id": "speech-pt_br-1853",
@@ -1653,26 +170,20 @@
           "expect": "caption",
           "language": "portuguese",
           "reference": "Giancarlo Fisichella lost control of his car and ended the race very soon after the start.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "romanian"
-            },
-            {
-              "text": "and the race ended right after the start.",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "Hello, that physics teacher, he lost control of the car and ended up crashing right after the start.",
+              "at": 7.99
             }
           ],
-          "caption": "and the race ended right after the start.",
-          "chrf": 32.4,
-          "detected_language": "portuguese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Hello, that physics teacher, he lost control of the car and ended up crashing right after the start.",
+          "first_text": 2.2,
+          "caption_done": -1.41,
+          "source_transcript": "Shemkaroon fizikela perdeu o controle do carro e acabou a corrida logo após a largada.",
+          "errors": [],
+          "chrf": 51.54
         },
         {
           "id": "speech-pt_br-1987",
@@ -1680,26 +191,20 @@
           "expect": "caption",
           "language": "portuguese",
           "reference": "The crash occurred high up in mountainous terrain, and is believed to have been the result of hostile fire.",
-          "chunks": [
+          "captions": [
             {
-              "text": "The accident occurred at high altitude.",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": "in the mountainous terrain, and it is believed that...",
-              "reason": "caption",
-              "language": "portuguese"
-            },
-            {
-              "text": "has been caused by enemy fire.",
-              "reason": "caption",
-              "language": "portuguese"
+              "text": "The accident happened at a great altitude, in mountainous terrain, and it is believedto have been caused by friendly fire.",
+              "at": 11.23
             }
           ],
-          "caption": "The accident occurred at high altitude. in the mountainous terrain, and it is believed that... has been caused by enemy fire.",
-          "chrf": 51.87,
-          "detected_language": "portuguese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "The accident happened at a great altitude, in mountainous terrain, and it is believedto have been caused by friendly fire.",
+          "first_text": 3.26,
+          "caption_done": 1.41,
+          "source_transcript": "O acidente ocorreu em grande altitude no terreno montanhoso e acredita-se que tenha sido causado por fogo inimigo.",
+          "errors": [],
+          "chrf": 54.8
         },
         {
           "id": "speech-pl_pl-1692",
@@ -1707,26 +212,20 @@
           "expect": "caption",
           "language": "polish",
           "reference": "According to Japan's nuclear agency, radioactive caesium and iodine has been identified at the plant.",
-          "chunks": [
+          "captions": [
             {
-              "text": "according to the Japanese nuclear agency.",
-              "reason": "caption",
-              "language": "polish"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": "polish"
-            },
-            {
-              "text": "of the.",
-              "reason": "caption",
-              "language": "polish"
+              "text": "How do they claim, the Japanese nuclear agency, that radioactive cesium and iodine were found at the plant?",
+              "at": 10.22
             }
           ],
-          "caption": "according to the Japanese nuclear agency. of the.",
-          "chrf": 31.31,
-          "detected_language": "polish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "How do they claim, the Japanese nuclear agency, that radioactive cesium and iodine were found at the plant?",
+          "first_text": 2.08,
+          "caption_done": 1.96,
+          "source_transcript": "Jak twierdzi japońska agencja nuklearna, w elektrowni wykryto radioaktywny cez oraz jod.",
+          "errors": [],
+          "chrf": 54.74
         },
         {
           "id": "speech-pl_pl-1694",
@@ -1734,26 +233,24 @@
           "expect": "caption",
           "language": "polish",
           "reference": "Children are placed in Foster Care for a wide variety of reasons that range from neglect, to abuse, and even to extortion.",
-          "chunks": [
+          "captions": [
             {
-              "text": "The children are placed in a replacement oven.",
-              "reason": "caption",
-              "language": "polish"
+              "text": "The item is placed in a substitute oven for various reasons.",
+              "at": 7.67
             },
             {
-              "text": "is",
-              "reason": "caption",
-              "language": "polish"
-            },
-            {
-              "text": "violence and even forcing them.",
-              "reason": "caption",
-              "language": "polish"
+              "text": "For example, neglect, misuse, or even coercion.",
+              "at": 10.74
             }
           ],
-          "caption": "The children are placed in a replacement oven. is violence and even forcing them.",
-          "chrf": 30.75,
-          "detected_language": "polish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "The item is placed in a substitute oven for various reasons. For example, neglect, misuse, or even coercion.",
+          "first_text": 2.94,
+          "caption_done": 2.06,
+          "source_transcript": "Dziś umieszcza się w pieczy zastępczej z rozmaitych przyczyn, jak zaniedbanie, wykorzystywanie, a nawet wymuszenia.",
+          "errors": [],
+          "chrf": 31.05
         },
         {
           "id": "speech-pl_pl-1860",
@@ -1761,26 +258,20 @@
           "expect": "caption",
           "language": "polish",
           "reference": "The governor's office said nineteen of the injured were police officers.",
-          "chunks": [
+          "captions": [
             {
-              "text": "I agree with the statement of the Office of the Governor of Poland.",
-              "reason": "caption",
-              "language": "polish"
-            },
-            {
-              "text": "among worn faces of our citizens.",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
+              "text": "According to a statementfrom the governor's office, among the wounded were nine police officers.",
+              "at": 8.59
             }
           ],
-          "caption": "I agree with the statement of the Office of the Governor of Poland. among worn faces of our citizens.",
-          "chrf": 29.44,
-          "detected_language": "polish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "According to a statementfrom the governor's office, among the wounded were nine police officers.",
+          "first_text": 2.0,
+          "caption_done": 0.99,
+          "source_transcript": "Zgodnie z oświadczeniem biura gubernatora wśród rannych było dziewiętnastu policjantów.",
+          "errors": [],
+          "chrf": 58.71
         },
         {
           "id": "speech-pl_pl-1912",
@@ -1788,26 +279,20 @@
           "expect": "caption",
           "language": "polish",
           "reference": "Most of the smaller islands are independent nations, or associated with France, and known as luxury beach resorts.",
-          "chunks": [
+          "captions": [
             {
-              "text": "Most of the smaller islands are really independent.",
-              "reason": "caption",
-              "language": "polish"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": "polish"
-            },
-            {
-              "text": "rest areas.",
-              "reason": "caption",
-              "language": "polish"
+              "text": "Most of the smaller islands are reallyindependent or linked to France, and famous for eco-luxury resort towns.",
+              "at": 10.94
             }
           ],
-          "caption": "Most of the smaller islands are really independent. rest areas.",
-          "chrf": 41.16,
-          "detected_language": "polish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Most of the smaller islands are reallyindependent or linked to France, and famous for eco-luxury resort towns.",
+          "first_text": 2.15,
+          "caption_done": 2.26,
+          "source_transcript": "Większość mniejszych wysp to narody niezależne lub sprzymierzone z Francją i słynące jako luksusowe nadmorskie miejscowości wypoczynkowe",
+          "errors": [],
+          "chrf": 54.4
         },
         {
           "id": "speech-es_419-1764",
@@ -1815,31 +300,24 @@
           "expect": "caption",
           "language": "spanish",
           "reference": "The number of people present was so large that it was not possible for everybody to gain access to the funeral in St. Peter's Square.",
-          "chunks": [
+          "captions": [
             {
-              "text": "That's all for this video. Thanks for watching.",
-              "reason": "caption",
-              "language": "spanish"
+              "text": "There were so many people who gathered",
+              "at": 9.76
             },
             {
-              "text": "amount of people who concentrated, that not all of them could",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": "were able to access the funeral in the Plaza de San Pedro.",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "that not everyone could get into the funeral in Saint Peter's Square.",
+              "at": 12.95
             }
           ],
-          "caption": "That's all for this video. Thanks for watching. amount of people who concentrated, that not all of them could were able to access the funeral in the Plaza de San Pedro.",
-          "chrf": 31.58,
-          "detected_language": "spanish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "There were so many people who gathered that not everyone could get into the funeral in Saint Peter's Square.",
+          "first_text": 4.73,
+          "caption_done": 2.23,
+          "source_transcript": "Fue tanta la cantidad de gente que se concentró que no todos pudieron acceder al funeral en la Plaza de San Pedro.",
+          "errors": [],
+          "chrf": 40.89
         },
         {
           "id": "speech-es_419-1770",
@@ -1847,26 +325,20 @@
           "expect": "caption",
           "language": "spanish",
           "reference": "This seems sensible, because the Earth doesn't feel as if it's moving, does it?",
-          "chunks": [
+          "captions": [
             {
-              "text": "This seems to make sense.",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": "since you can't perceive its movement on Earth.",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": "¿Cierto?",
-              "reason": "caption",
-              "language": "spanish"
+              "text": "This could be making sense, since on Earthits motion isn't noticeable, right?",
+              "at": 9.26
             }
           ],
-          "caption": "This seems to make sense. since you can't perceive its movement on Earth. ¿Cierto?",
-          "chrf": 28.04,
-          "detected_language": "spanish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "This could be making sense, since on Earthits motion isn't noticeable, right?",
+          "first_text": 2.93,
+          "caption_done": -0.32,
+          "source_transcript": "Esto parece tener sentido, ya que en la Tierra no se percibe su movimiento, ¿cierto?",
+          "errors": [],
+          "chrf": 25.04
         },
         {
           "id": "speech-es_419-1799",
@@ -1874,31 +346,20 @@
           "expect": "caption",
           "language": "spanish",
           "reference": "Beyond Wednesday's event, Carpanedo competed in two individual races at the Championships.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": null
-            },
-            {
-              "text": "He participated in two individual races of the championship.",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": "apart de la competencia del miércoles",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "He took part in twoindividual championship races, in addition to Wednesday’s competition.",
+              "at": 11.75
             }
           ],
-          "caption": "He participated in two individual races of the championship. apart de la competencia del miércoles",
-          "chrf": 48.96,
-          "detected_language": "spanish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "He took part in twoindividual championship races, in addition to Wednesday’s competition.",
+          "first_text": 4.35,
+          "caption_done": 0.13,
+          "source_transcript": "Carpaneo participó en dos carreras individuales del campeonato, aparte de la competencia del miércoles.",
+          "errors": [],
+          "chrf": 48.56
         },
         {
           "id": "speech-es_419-1820",
@@ -1906,31 +367,20 @@
           "expect": "caption",
           "language": "spanish",
           "reference": "People now write messages on computer screens, never having to come close to a sharpener.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "spanish"
-            },
-            {
-              "text": "and write messages on the screens of your computers.",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": "they don't even need to get close to each other.",
-              "reason": "caption",
-              "language": "spanish"
-            },
-            {
-              "text": "Thank you.",
-              "reason": "caption",
-              "language": "korean"
+              "text": "Hi, these dayspeople write messageson their computer screens, they don't need to evengo near a pencil sharpener.",
+              "at": 11.38
             }
           ],
-          "caption": "and write messages on the screens of your computers. they don't even need to get close to each other. Thank you.",
-          "chrf": 44.61,
-          "detected_language": "spanish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Hi, these dayspeople write messageson their computer screens, they don't need to evengo near a pencil sharpener.",
+          "first_text": 2.41,
+          "caption_done": 0.6,
+          "source_transcript": "Hoy en día las personas escriben mensajes en las pantallas de sus computadoras. No tienen la necesidad de siquiera aproximarse un sacapuntas.",
+          "errors": [],
+          "chrf": 53.31
         },
         {
           "id": "speech-tr_tr-1684",
@@ -1938,31 +388,24 @@
           "expect": "caption",
           "language": "turkish",
           "reference": "Apia is the capital of Samoa. The town is on the island of Upolu and has a population of just under 40,000.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "turkish"
+              "text": "Up here is Samoa's capital.",
+              "at": 6.35
             },
             {
-              "text": "The city is on the island of Upola and is 40 kilometers from the city of Upola.",
-              "reason": "caption",
-              "language": "turkish"
-            },
-            {
-              "text": "It has a little less than 40,000 population.",
-              "reason": "caption",
-              "language": "turkish"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "The city is on Upolu Island, and it has a population of just under 40,000.",
+              "at": 13.57
             }
           ],
-          "caption": "The city is on the island of Upola and is 40 kilometers from the city of Upola. It has a little less than 40,000 population.",
-          "chrf": 44.42,
-          "detected_language": "turkish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Up here is Samoa's capital. The city is on Upolu Island, and it has a population of just under 40,000.",
+          "first_text": 3.54,
+          "caption_done": 2.37,
+          "source_transcript": "Apiya Samoa'nın başkentidir. Şehir Upolu Adası'ndadır ve kıtbinin biraz altında bir nüfusa sahiptir.",
+          "errors": [],
+          "chrf": 58.34
         },
         {
           "id": "speech-tr_tr-1692",
@@ -1970,31 +413,24 @@
           "expect": "caption",
           "language": "turkish",
           "reference": "According to Japan's nuclear agency, radioactive caesium and iodine has been identified at the plant.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "turkish"
+              "text": "First, Japan",
+              "at": 6.4
             },
             {
-              "text": null,
-              "reason": "empty",
-              "language": "turkish"
-            },
-            {
-              "text": "Active seizure and Iodine detected",
-              "reason": "caption",
-              "language": "turkish"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "reported to the nuclear agency that radioactive cesium and iodine had been detected at the facility.",
+              "at": 14.8
             }
           ],
-          "caption": "Active seizure and Iodine detected",
-          "chrf": 12.72,
-          "detected_language": "turkish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "First, Japan reported to the nuclear agency that radioactive cesium and iodine had been detected at the facility.",
+          "first_text": 3.01,
+          "caption_done": 2.7,
+          "source_transcript": "일본ya'nın Nükleer Ajansına göre tesiste radyoaktif sezyum ve iyodin tespit edildi.",
+          "errors": [],
+          "chrf": 53.73
         },
         {
           "id": "speech-tr_tr-1747",
@@ -2002,21 +438,20 @@
           "expect": "caption",
           "language": "turkish",
           "reference": "Fellow wrestlers also paid tribute to Luna.",
-          "chunks": [
+          "captions": [
             {
-              "text": "Send my regards to your foughting friends on the Moon",
-              "reason": "caption",
-              "language": "turkish"
-            },
-            {
-              "text": "they offered",
-              "reason": "caption",
-              "language": "turkish"
+              "text": "So wrestlerspaid their respects to the moon.",
+              "at": 6.38
             }
           ],
-          "caption": "Send my regards to your foughting friends on the Moon they offered",
-          "chrf": 11.97,
-          "detected_language": "turkish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "So wrestlerspaid their respects to the moon.",
+          "first_text": 2.11,
+          "caption_done": 1.18,
+          "source_transcript": "güreşçi arkadaşları da Luna'ya saygılarını sundular.",
+          "errors": [],
+          "chrf": 31.81
         },
         {
           "id": "speech-tr_tr-1884",
@@ -2024,31 +459,24 @@
           "expect": "caption",
           "language": "turkish",
           "reference": "In particular, it is claimed that one can detect whether a person is lying by interpreting micro-expressions correctly.",
-          "chunks": [
+          "captions": [
             {
-              "text": "Especially when the micro-expressions are correct.",
-              "reason": "caption",
-              "language": "turkish"
+              "text": "Especially,",
+              "at": 5.0
             },
             {
-              "text": "In this way, a person has lied with the method of comment.",
-              "reason": "caption",
-              "language": "turkish"
-            },
-            {
-              "text": "It is assumed that what he did not say can be understood.",
-              "reason": "caption",
-              "language": "turkish"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "it teaches a method for correctly reading microexpressions, how to tell if someone is lying or not, and it claims you can understand it.",
+              "at": 12.39
             }
           ],
-          "caption": "Especially when the micro-expressions are correct. In this way, a person has lied with the method of comment. It is assumed that what he did not say can be understood.",
-          "chrf": 39.17,
-          "detected_language": "turkish"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Especially, it teaches a method for correctly reading microexpressions, how to tell if someone is lying or not, and it claims you can understand it.",
+          "first_text": 1.44,
+          "caption_done": 2.27,
+          "source_transcript": "Özellikle mikro ifadeleri doğru bir şekilde yorumlama yöntemi ile bir kişinin yalan söyleyip söylemediğinin anlaşılabileceği öne sürülüyor.",
+          "errors": [],
+          "chrf": 39.39
         },
         {
           "id": "speech-de_de-1683",
@@ -2056,31 +484,24 @@
           "expect": "caption",
           "language": "german",
           "reference": "There are still many men and women alive who survived their time here, and many more who had loved ones who were murdered or worked to death there, Jews and non-Jews alike.",
-          "chunks": [
+          "captions": [
             {
-              "text": "There are still many men and women who spend their time here.",
-              "reason": "caption",
-              "language": "german"
+              "text": "Living, many men and women, who survived their time here, and many others, with relatives who were murdered there",
+              "at": 10.98
             },
             {
-              "text": "and many others with relatives who were murdered there.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": "or Jews and non-Jews who worked themselves to death.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": "and not Jews in the same way.",
-              "reason": "caption",
-              "language": "german"
+              "text": "or worked themselves to death, Jews and non-Jews alike.",
+              "at": 13.94
             }
           ],
-          "caption": "There are still many men and women who spend their time here. and many others with relatives who were murdered there. or Jews and non-Jews who worked themselves to death. and not Jews in the same way.",
-          "chrf": 62.01,
-          "detected_language": "german"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Living, many men and women, who survived their time here, and many others, with relatives who were murdered there or worked themselves to death, Jews and non-Jews alike.",
+          "first_text": 1.74,
+          "caption_done": 2.26,
+          "source_transcript": "Es leben noch viele Männer und Frauen, die ihre Zeit hier überlebt haben, und viele weitere mit Angehörigen, die dort ermordet wurden oder sich zu Tode arbeiteten, Juden und Nichtjuden gleichermaßen.",
+          "errors": [],
+          "chrf": 68.46
         },
         {
           "id": "speech-de_de-1738",
@@ -2088,31 +509,28 @@
           "expect": "caption",
           "language": "german",
           "reference": "It also attacked anything that entered the water; even a giant dinosaur such as T. rex would be no match for it.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "german"
+              "text": "Yeah, it affected everything too: whatever got into the water.",
+              "at": 7.59
             },
             {
-              "text": null,
-              "reason": "empty",
-              "language": "german"
+              "text": "Even a big dinosaur like the T.",
+              "at": 10.0
             },
             {
-              "text": "A big dinosaur like the T-Rex didn't grow up.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "rex was no match for it.",
+              "at": 11.19
             }
           ],
-          "caption": "A big dinosaur like the T-Rex didn't grow up.",
-          "chrf": 13.08,
-          "detected_language": "german"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Yeah, it affected everything too: whatever got into the water. Even a big dinosaur like the T. rex was no match for it.",
+          "first_text": 3.38,
+          "caption_done": -0.97,
+          "source_transcript": "Er griff auch alles an, was ins Wasser kam. Selbst ein großer Dinosaurier wie der T-Rex war ihm nicht gewachsen.",
+          "errors": [],
+          "chrf": 42.9
         },
         {
           "id": "speech-de_de-1739",
@@ -2120,31 +538,20 @@
           "expect": "caption",
           "language": "german",
           "reference": "Resting on the top of one of the mountains north of Mecca, the cave is completely isolated from the rest of the world.",
-          "chunks": [
+          "captions": [
             {
-              "text": "The cave is located on the right side of the map.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": "the top of one of the mountains north of Mecca.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": "and is completely isolated from the rest of the world.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "The cave sits atop one of the mountains north of Mecca, and it is completely isolated from the rest of the world.",
+              "at": 13.22
             }
           ],
-          "caption": "The cave is located on the right side of the map. the top of one of the mountains north of Mecca. and is completely isolated from the rest of the world.",
-          "chrf": 82.98,
-          "detected_language": "german"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "The cave sits atop one of the mountains north of Mecca, and it is completely isolated from the rest of the world.",
+          "first_text": 5.21,
+          "caption_done": 2.32,
+          "source_transcript": "Die Höhle befindet sich auf der Spitze eines der Berge nördlich von Mekka und ist vom Rest der Welt völlig isoliert.",
+          "errors": [],
+          "chrf": 78.8
         },
         {
           "id": "speech-de_de-1796",
@@ -2152,26 +559,20 @@
           "expect": "caption",
           "language": "german",
           "reference": "This sediment was necessary for creating sandbars and beaches, which served as wildlife habitats.",
-          "chunks": [
+          "captions": [
             {
-              "text": "This sediment was necessary.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": "to build sandbanks and sheds, which he called life.",
-              "reason": "caption",
-              "language": "german"
-            },
-            {
-              "text": "for wild animals.",
-              "reason": "caption",
-              "language": "german"
+              "text": "This settlement was necessaryto form sandbanks and beaches that served as habitat for wildlife.",
+              "at": 11.06
             }
           ],
-          "caption": "This sediment was necessary. to build sandbanks and sheds, which he called life. for wild animals.",
-          "chrf": 48.62,
-          "detected_language": "german"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "This settlement was necessaryto form sandbanks and beaches that served as habitat for wildlife.",
+          "first_text": 3.25,
+          "caption_done": 1.66,
+          "source_transcript": "Dieses Sediment war nötig, um Sandbänke und Strände zu bilden, die als Lebensräume für Wildtiere dienten.",
+          "errors": [],
+          "chrf": 57.79
         },
         {
           "id": "speech-uk_ua-1827",
@@ -2179,31 +580,20 @@
           "expect": "caption",
           "language": "ukrainian",
           "reference": "The crust is about 70 km thick on the near side and 100 km thick on the far side.",
-          "chunks": [
+          "captions": [
             {
-              "text": "The monthly bark is about 70 kg.",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": "russian"
-            },
-            {
-              "text": "100 km in thickness on the far side.",
-              "reason": "caption",
-              "language": "russian"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": null
+              "text": "Monthly growth ratesare about 70 kilometers in thickness on the near sideand 100 kilometers thick on the far side.",
+              "at": 10.62
             }
           ],
-          "caption": "The monthly bark is about 70 kg. 100 km in thickness on the far side.",
-          "chrf": 46.42,
-          "detected_language": "russian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Monthly growth ratesare about 70 kilometers in thickness on the near sideand 100 kilometers thick on the far side.",
+          "first_text": 1.75,
+          "caption_done": 0.14,
+          "source_transcript": "Misлишна кора становить приблизно сімдесят кілометрів у товщину на ближній стороні та сто кілометрів у товщину на дальній стороні.",
+          "errors": [],
+          "chrf": 63.53
         },
         {
           "id": "speech-uk_ua-1867",
@@ -2211,31 +601,28 @@
           "expect": "caption",
           "language": "ukrainian",
           "reference": "Plants make oxygen which humans breathe, and they take in carbon-dioxide which humans exhale (that is, breathe out).",
-          "chunks": [
+          "captions": [
             {
-              "text": "Plants produce oxygen that people breathe.",
-              "reason": "caption",
-              "language": "ukrainian"
+              "text": "Plants produce oxygen, which people breathe,",
+              "at": 7.8
             },
             {
-              "text": null,
-              "reason": "empty",
-              "language": "ukrainian"
+              "text": "and they absorb the carbon dioxide that people exhale.",
+              "at": 10.54
             },
             {
-              "text": "and the blood is taken out of the body, i.e. it is exhaled.",
-              "reason": "caption",
-              "language": "ukrainian"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "That is—breathe out.",
+              "at": 12.14
             }
           ],
-          "caption": "Plants produce oxygen that people breathe. and the blood is taken out of the body, i.e. it is exhaled.",
-          "chrf": 31.9,
-          "detected_language": "ukrainian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Plants produce oxygen, which people breathe, and they absorb the carbon dioxide that people exhale. That is—breathe out.",
+          "first_text": 1.94,
+          "caption_done": 2.02,
+          "source_transcript": "Рослини продукують кисень, яким дихає людина, і поглинають вуглекислий газ, який людина виводить з організму, тобто видихає.",
+          "errors": [],
+          "chrf": 47.99
         },
         {
           "id": "speech-uk_ua-1941",
@@ -2243,26 +630,20 @@
           "expect": "caption",
           "language": "ukrainian",
           "reference": "These couples may choose to make an adoption plan for their baby.",
-          "chunks": [
+          "captions": [
             {
-              "text": "Such parents can decide to create",
-              "reason": "caption",
-              "language": "ukrainian"
-            },
-            {
-              "text": "plan of adoption.",
-              "reason": "caption",
-              "language": "ukrainian"
-            },
-            {
-              "text": "Thank you.",
-              "reason": "caption",
-              "language": "korean"
+              "text": "Such parents can decide to create for their child an adoption plan.",
+              "at": 9.2
             }
           ],
-          "caption": "Such parents can decide to create plan of adoption. Thank you.",
-          "chrf": 26.02,
-          "detected_language": "ukrainian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Such parents can decide to create for their child an adoption plan.",
+          "first_text": 4.39,
+          "caption_done": 1.12,
+          "source_transcript": "Такі батьки можуть вирішити створити для своєї дитини план всиновлення.",
+          "errors": [],
+          "chrf": 40.27
         },
         {
           "id": "speech-uk_ua-1982",
@@ -2270,26 +651,20 @@
           "expect": "caption",
           "language": "ukrainian",
           "reference": "Women: It is recommended that any women travellers say that they are married, regardless of actual marital status.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "ukrainian"
-            },
-            {
-              "text": "that they are independent, independent from a real family relationship.",
-              "reason": "caption",
-              "language": "ukrainian"
-            },
-            {
-              "text": "It's done.",
-              "reason": "caption",
-              "language": "russian"
+              "text": "Women, to all women travelers: they advise you to say that you’re married, regardless of your true marital status.",
+              "at": 9.0
             }
           ],
-          "caption": "that they are independent, independent from a real family relationship. It's done.",
-          "chrf": 22.07,
-          "detected_language": "ukrainian"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Women, to all women travelers: they advise you to say that you’re married, regardless of your true marital status.",
+          "first_text": 2.6,
+          "caption_done": 0.62,
+          "source_transcript": "Жінки усім подорожнім жінкам радять казати, що вони заміжні, незалежно від справжнього сімейного стану.",
+          "errors": [],
+          "chrf": 56.63
         },
         {
           "id": "speech-cmn_hans_cn-1805",
@@ -2297,26 +672,20 @@
           "expect": "caption",
           "language": "chinese",
           "reference": "Scotturb Bus 403 travels regularly to Sintra, stopping at Cabo da Roca.",
-          "chunks": [
+          "captions": [
             {
-              "text": null,
-              "reason": "empty",
-              "language": "chinese"
-            },
-            {
-              "text": "to go to Sintra on a regular basis.",
-              "reason": "caption",
-              "language": "chinese"
-            },
-            {
-              "text": "I'll see you next time.",
-              "reason": "caption",
-              "language": "chinese"
+              "text": "Skullturbo 403 bus, departing regularly for Sintra, stops at Rocca Jaw.",
+              "at": 9.64
             }
           ],
-          "caption": "to go to Sintra on a regular basis. I'll see you next time.",
-          "chrf": 25.9,
-          "detected_language": "chinese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "Skullturbo 403 bus, departing regularly for Sintra, stops at Rocca Jaw.",
+          "first_text": 1.98,
+          "caption_done": 1.02,
+          "source_transcript": "score turbo403路公交汽车定期发车前往新特拉，在罗卡角停靠。",
+          "errors": [],
+          "chrf": 40.36
         },
         {
           "id": "speech-cmn_hans_cn-1906",
@@ -2324,31 +693,20 @@
           "expect": "caption",
           "language": "chinese",
           "reference": "\"This is not going to be goodbye. This is the closing of one chapter and the opening of a new one.\"",
-          "chunks": [
+          "captions": [
             {
-              "text": "这并不是告别 This is not a farewell",
-              "reason": "caption",
-              "language": "chinese"
-            },
-            {
-              "text": "This is the end of a chapter.",
-              "reason": "caption",
-              "language": "chinese"
-            },
-            {
-              "text": "This is the beginning of a new chapter.",
-              "reason": "caption",
-              "language": "chinese"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
+              "text": "This isn't farewell, it's the end of a chapter, and the beginning of a new one.",
+              "at": 10.37
             }
           ],
-          "caption": "这并不是告别 This is not a farewell This is the end of a chapter. This is the beginning of a new chapter.",
-          "chrf": 41.22,
-          "detected_language": "chinese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "This isn't farewell, it's the end of a chapter, and the beginning of a new one.",
+          "first_text": 3.56,
+          "caption_done": -1.01,
+          "source_transcript": "这并不是告别。这是一个篇章的结束，也是新篇章的开始。",
+          "errors": [],
+          "chrf": 39.52
         },
         {
           "id": "speech-cmn_hans_cn-1965",
@@ -2356,26 +714,24 @@
           "expect": "caption",
           "language": "chinese",
           "reference": "They are almost all sandy beaches with safe swimming, and most have shade provided by pohutukawa trees.",
-          "chunks": [
+          "captions": [
             {
-              "text": "这里几乎都是沙滩游泳很安静 It's almost a beach and it's very quiet here.",
-              "reason": "caption",
-              "language": "chinese"
+              "text": "There’s almost nothing here but beaches, so swimming is very safe.",
+              "at": 6.79
             },
             {
-              "text": "Most places have the sound of Christmas trees in New Zealand.",
-              "reason": "caption",
-              "language": "chinese"
-            },
-            {
-              "text": null,
-              "reason": "empty",
-              "language": "korean"
+              "text": "Most places have shade from New Zealand Christmas trees.",
+              "at": 9.79
             }
           ],
-          "caption": "这里几乎都是沙滩游泳很安静 It's almost a beach and it's very quiet here. Most places have the sound of Christmas trees in New Zealand.",
-          "chrf": 27.02,
-          "detected_language": "chinese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "There’s almost nothing here but beaches, so swimming is very safe. Most places have shade from New Zealand Christmas trees.",
+          "first_text": 2.09,
+          "caption_done": 1.95,
+          "source_transcript": "这里几乎都是沙滩，游泳很安全。大部分地方都有信息栏圣诞树的树荫。",
+          "errors": [],
+          "chrf": 38.42
         },
         {
           "id": "speech-cmn_hans_cn-2006",
@@ -2383,26 +739,24 @@
           "expect": "caption",
           "language": "chinese",
           "reference": "Elements like calcium and potassium are considered metals. Of course, there are also metals like silver and gold.",
-          "chunks": [
+          "captions": [
             {
-              "text": "盖甲等元素属于晶瑟的,盖甲等元素属于晶瑟的。",
-              "reason": "caption",
-              "language": "chinese"
+              "text": "What else falls under the element metals?",
+              "at": 5.32
             },
             {
-              "text": null,
-              "reason": "empty",
-              "language": "chinese"
-            },
-            {
-              "text": "is being sued.",
-              "reason": "caption",
-              "language": "chinese"
+              "text": "Elements like silver and gold, of course, are metals too.",
+              "at": 10.13
             }
           ],
-          "caption": "盖甲等元素属于晶瑟的,盖甲等元素属于晶瑟的。 is being sued.",
-          "chrf": 2.8,
-          "detected_language": "chinese"
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "What else falls under the element metals? Elements like silver and gold, of course, are metals too.",
+          "first_text": 2.42,
+          "caption_done": 0.85,
+          "source_transcript": "钙甲等元素属于金属，银和金等元素当然也是金属。",
+          "errors": [],
+          "chrf": 45.72
         },
         {
           "id": "english-1675",
@@ -2410,25 +764,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "All nouns alongside the world's save for you always begin with a capital letter, even in the middle of a sentence.",
+          "errors": []
         },
         {
           "id": "english-1728",
@@ -2436,20 +779,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "The cabbage juice changes color depending on how acidic, basic, alkaline the chemical is.",
+          "errors": []
         },
         {
           "id": "english-1806",
@@ -2457,30 +794,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "as light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times.",
+          "errors": []
         },
         {
           "id": "english-1846",
@@ -2488,30 +809,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "The aspect ratio of this format, dividing by twelve, to obtain the simplest whole number ratio, is therefore said to be three to two.",
+          "errors": []
         },
         {
           "id": "english-1876",
@@ -2519,30 +824,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "The Northern Marianas emergency management office said that there were no damages reported in the nation.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "The northern Marianas Emergency Management Office said that there were no damages reported in the nation.",
+          "errors": []
         },
         {
           "id": "english-1904",
@@ -2550,30 +839,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "However, due to the slow communication channels, styles in the West could lag behind by twenty-five to thirty years.",
+          "errors": []
         },
         {
           "id": "english-1914",
@@ -2581,25 +854,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "20th century research has shown that there are two pools of genetic variation hidden and expressed.",
+          "errors": []
         },
         {
           "id": "english-1938",
@@ -2607,30 +869,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
+          "errors": []
         },
         {
           "id": "english-1950",
@@ -2638,30 +884,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.",
+          "errors": []
         },
         {
           "id": "english-1972",
@@ -2669,20 +899,14 @@
           "expect": "suppress",
           "language": "english",
           "reference": "Many people don't think about them as dinosaurs because they have feathers and can fly.",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "english",
-              "language": "english"
-            }
-          ],
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
           "caption": "",
-          "detected_language": "english"
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "Many people don't think about their menstruation because they have feathers and can fly.",
+          "errors": []
         },
         {
           "id": "nonspeech-silence-3s",
@@ -2690,19 +914,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-silence-6s",
@@ -2710,24 +929,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-white-quiet",
@@ -2735,24 +944,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-white-loud",
@@ -2760,24 +959,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "nynorsk"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-pink-quiet",
@@ -2785,24 +974,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-pink-loud",
@@ -2810,24 +989,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "nynorsk"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "nynorsk"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-hum-50hz",
@@ -2835,24 +1004,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-tone-1khz",
@@ -2860,24 +1019,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-clicks",
@@ -2885,24 +1034,14 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         },
         {
           "id": "nonspeech-bursts",
@@ -2910,30 +1049,20 @@
           "expect": "suppress",
           "language": null,
           "reference": "",
-          "chunks": [
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            },
-            {
-              "text": null,
-              "reason": "hallucination",
-              "language": "english"
-            }
-          ],
-          "caption": ""
+          "captions": [],
+          "filtered": [],
+          "from_transcript": [],
+          "caption": "",
+          "first_text": null,
+          "caption_done": null,
+          "source_transcript": "",
+          "errors": []
         }
       ]
     }
   },
-  "live_calls": 0,
-  "cached_calls": 444,
+  "live_sessions": 0,
+  "cached_sessions": 52,
   "billed_seconds": 0.0,
   "cost_usd": 0.0
 }
