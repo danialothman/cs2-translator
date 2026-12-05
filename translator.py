@@ -25,6 +25,9 @@ RECV_TIMEOUT = 1.0      # how often the reader wakes to finish a paused caption
 CLOSE_WAIT = 2.0        # seconds to wait for the server to drain on close
 RETRY_MIN = 1.0         # seconds before the first reconnect attempt
 RETRY_MAX = 30.0
+# A session that ends sooner than this counts as a failed attempt, so a server
+# that accepts and then drops each session is retried with a growing delay.
+HEALTHY_SECONDS = 10.0
 
 # The API has no "sentence finished" event, so captions are cut here.
 SENTENCE_END = ".?!。？！"
@@ -79,14 +82,16 @@ class InvalidKeyError(Exception):
 
 
 # Short, common English words. A source transcript made of these is English
-# speech, which needs no caption.
+# speech, which needs no caption. Words that are also common in Spanish,
+# Italian, Portuguese, French or German (a, as, come, do, he, in, me, no, on,
+# so, was, will...) are left out, or real lines in those languages would be
+# dropped as English.
 COMMON_ENGLISH = set("""
-a about all am an and are as at back be been but by can come could did do
-don't down for from get go going good got had has have he help her here him
-his how i i'm if in is it it's just know let's like look me my need nice no
-not now of off ok okay on one or our out right see she so some stop take that
-the them then there they this to up us wait was we well what when where who
-why will with yeah yes you your
+about all and are at back be been by can could did don't down for from get go
+going good got had has have help here him his how i'm if is it it's just know
+let's like look my need nice not now of off ok okay one or our out right see
+she some stop take that the them then there they this to up us wait we well
+what when where who why with yeah yes you your
 """.split())
 
 
@@ -108,7 +113,7 @@ def is_english(source: str, caption: str) -> bool:
 def translate_text(api_key: str, text: str) -> str | None:
     """Translate one transcript line to English with a text model.
 
-    Returns None if the request fails or the model has nothing to say.
+    Returns "" if the model has nothing to say, and None if the request fails.
     """
     body = json.dumps({
         "model": TEXT_MODEL,
@@ -133,7 +138,7 @@ def translate_text(api_key: str, text: str) -> str | None:
         for item in reply.get("output", []) if item.get("type") == "message"
         for part in item.get("content", []) if part.get("type") == "output_text"
     ]
-    return "".join(parts).strip() or None
+    return "".join(parts).strip()
 
 
 class CaptionBuilder:
@@ -147,17 +152,24 @@ class CaptionBuilder:
     """
 
     def __init__(self, on_caption: callable, on_partial: callable, clock=time.monotonic,
-                 on_filtered: callable = None, translate: callable = None):
+                 on_filtered: callable = None, translate: callable = None,
+                 run: callable = None):
         self.on_caption = on_caption
         self.on_partial = on_partial
         self.on_filtered = on_filtered  # told each dropped caption; the evals use it
         self.translate = translate
+        # Runs the text-model call. The app passes one that starts a thread, so
+        # the reader keeps receiving meanwhile; the default runs it in place.
+        self.run = run or (lambda work: work())
         self.clock = clock
         self.text = ""
         self.started = 0.0
         self.last_output = float("-inf")
         self.inputs = deque()  # (time, delta) of recent source transcript text
         self.untranslated = ""  # transcript text the model has not answered
+        # Time of the last transcript text sent to the text model. Model output
+        # with no newer transcript is a late answer to the same line.
+        self.answered_at = float("-inf")
         self.shown = ""
 
     def _show(self, text: str) -> None:
@@ -172,6 +184,10 @@ class CaptionBuilder:
 
     def _supported(self) -> bool:
         return bool(self.inputs) and self.inputs[-1][0] >= self.started - SUPPORT_SECONDS
+
+    def _answered(self) -> bool:
+        """The text model already captioned the transcript this caption rests on."""
+        return bool(self.inputs) and self.inputs[-1][0] <= self.answered_at
 
     def _drop(self, why: str, text: str) -> None:
         logger.info("Filtered %s: %s", why, text)
@@ -200,7 +216,7 @@ class CaptionBuilder:
         self.untranslated = ""
         self.text += delta
         self.last_output = now
-        if self._supported():
+        if self._supported() and not self._answered():
             self._show(self.text.strip())
         stripped = self.text.rstrip()
         ended = stripped and stripped[-1] in SENTENCE_END
@@ -222,6 +238,8 @@ class CaptionBuilder:
             return
         if not self._supported() or is_hallucination(text):
             self._drop("hallucination", text)
+        elif self._answered():
+            self._drop("already translated", text)
         elif is_english(self._source(), text):
             self._drop("English", text)
         else:
@@ -234,11 +252,17 @@ class CaptionBuilder:
         source, self.untranslated = self.untranslated.strip(), ""
         if not source or not self.translate or is_english(source, ""):
             return
-        text = self.translate(source)
-        if not text or is_hallucination(text) or is_english(source, text):
-            return
-        logger.info("Translation (from the transcript): %s", text)
-        self.on_caption(text)
+        self.answered_at = self.inputs[-1][0]
+        translate, on_caption = self.translate, self.on_caption
+
+        def work() -> None:
+            text = translate(source)
+            if not text or is_hallucination(text) or is_english(source, text):
+                return
+            logger.info("Translation (from the transcript): %s", text)
+            on_caption(text)
+
+        self.run(work)
 
 
 class RealtimeEngine:
@@ -273,12 +297,12 @@ class RealtimeEngine:
 
     def feed(self, pcm: bytes) -> None:
         """Send one slice of 24 kHz mono PCM16. Raises what the session reported."""
+        self._pending.append(pcm)
         with self._lock:
             error, self._error = self._error, None
             ws = self._ws
         if error:
             raise error
-        self._pending.append(pcm)
         if ws is None:
             self._start_session()
             return
@@ -289,6 +313,13 @@ class RealtimeEngine:
                     "audio": base64.b64encode(self._pending[0]).decode("ascii"),
                 }))
                 self._pending.popleft()
+        except websocket.WebSocketTimeoutException:
+            # Part of a frame may be on the wire, so the stream is broken. Drop
+            # the connection; the reader reconnects and the slice is sent again.
+            try:
+                ws.shutdown()
+            except (websocket.WebSocketException, OSError):
+                pass
         except (websocket.WebSocketException, OSError):
             # The reader thread sees the same failure and ends the session.
             pass
@@ -336,12 +367,13 @@ class RealtimeEngine:
         builder = CaptionBuilder(
             self._on_caption, self._on_partial,
             translate=lambda text: translate_text(self._api_key, text),
+            run=lambda work: threading.Thread(target=work, daemon=True).start(),
         )
         with self._lock:
             self._closed.clear()
             self._ws = ws
-            self._retry_delay = RETRY_MIN
             closing = self._closing
+        opened = time.monotonic()
         if closing:
             ws.close()
             return
@@ -355,7 +387,11 @@ class RealtimeEngine:
             builder.finish()
             with self._lock:
                 self._ws = None
-                self._next_attempt = time.monotonic() + RETRY_MIN
+                now = time.monotonic()
+                if now - opened >= HEALTHY_SECONDS:
+                    self._retry_delay = RETRY_MIN
+                self._next_attempt = now + self._retry_delay
+                self._retry_delay = min(self._retry_delay * 2, RETRY_MAX)
             self._closed.set()
             try:
                 ws.close()

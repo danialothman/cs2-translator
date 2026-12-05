@@ -144,6 +144,8 @@ class TranslationOverlay:
         if self.partial:
             self.text_widget.insert(tk.END, f"{self.partial} …", "text")
         self.text_widget.config(state=tk.DISABLED)
+        if not self.captions and not self.partial:
+            self._add_initial_message()
         self.text_widget.see(tk.END)
 
     def show(self):

@@ -2,7 +2,7 @@
 Run the eval clip set through the app's translation pipeline with a real API key.
 
     python -m evals.run --set smoke --dry-run
-    python -m evals.run --set full --compare evals/baseline-full.json
+    python -m evals.run --set full --max-cost 1 --public-only --compare evals/baseline-full.json
 
 Each clip is streamed through audio_capture.StreamAssembler and
 translator.RealtimeEngine, the same code the app runs, in its own session.
@@ -30,8 +30,8 @@ from sacrebleu.metrics import CHRF
 from audio_capture import CHUNK, SLICE_SECONDS, StreamAssembler
 from config_manager import load_api_key
 from translator import (
-    MODEL, PRICE_PER_MINUTE, TEXT_INSTRUCTIONS, TEXT_MODEL, CaptionBuilder, InvalidKeyError,
-    RealtimeEngine, translate_text,
+    MODEL, PRICE_PER_MINUTE, RECV_TIMEOUT, TEXT_INSTRUCTIONS, TEXT_MODEL, CaptionBuilder,
+    InvalidKeyError, RealtimeEngine, translate_text,
 )
 
 EVALS_DIR = Path(__file__).parent
@@ -43,7 +43,7 @@ THRESHOLDS = EVALS_DIR / "thresholds.json"
 PIPELINE = "realtime"
 LEAD_SECONDS = 1.0  # silence before the clip, while the session connects
 TAIL_SECONDS = 6.0  # silence after it, so the model finishes the last caption
-TICK_SECONDS = 0.2  # how often the app's reader thread wakes during a session
+TICK_SECONDS = RECV_TIMEOUT  # how often the app's reader thread wakes in silence
 
 
 # --- audio -----------------------------------------------------------------
@@ -116,6 +116,8 @@ def cached_translate(api_key: str | None, use_cache: bool, source: str) -> str |
     if not api_key:
         return None
     text = translate_text(api_key, source)
+    if text is None:
+        return None  # a failed request; leave it out of the cache so a rerun retries it
     CACHE_DIR.mkdir(exist_ok=True)
     path.write_text(json.dumps({"source": source, "text": text}, ensure_ascii=False), encoding="utf-8")
     return text

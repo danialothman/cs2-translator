@@ -6,7 +6,7 @@ Runs a fixed clip set through the app's own pipeline with a real OpenAI API key 
 pip install -r requirements.txt -r evals/requirements.txt
 python -m evals.run --set smoke --dry-run                                        # cost estimate only
 python -m evals.run --set smoke                                                  # 12 clips, about $0.10
-python -m evals.run --set full --max-cost 1 --compare evals/baseline-full.json   # 52 clips, about $0.45 uncached
+python -m evals.run --set full --max-cost 1 --public-only --compare evals/baseline-full.json   # 52 clips, about $0.45 uncached
 ```
 
 The key comes from `OPENAI_API_KEY`, or from the key saved in the app (Windows Credential Manager). It is never printed or written to disk.

@@ -52,7 +52,7 @@ There are no unit tests or lint configuration yet. Audio capture and the GUI nee
 ```bash
 pip install -r evals/requirements.txt
 python -m evals.run --set full --dry-run                           # cost estimate
-python -m evals.run --set full --compare evals/baseline-full.json  # live run
+python -m evals.run --set full --max-cost 1 --public-only --compare evals/baseline-full.json  # live run
 ```
 
 A live run costs money: about $0.45 for the full set. Start with `--dry-run`. Each session's transcript events are cached, so a rerun is free unless the audio sent changes; a change to `CaptionBuilder` alone is scored from the cache, apart from a few text-model calls that cost a fraction of a cent.
