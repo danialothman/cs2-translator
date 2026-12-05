@@ -37,6 +37,7 @@ MAX_CAPTION_CHARS = 200
 # shortly before or during the caption. Text with no transcript near it is
 # invented.
 SUPPORT_SECONDS = 8.0
+TAIL_SECONDS = 6.0  # a transcript can trail its caption by this long
 # The model sometimes transcribes a short line and never translates it. After
 # this long with no translation, the transcript goes to a text model instead.
 UNTRANSLATED_SECONDS = 3.0
@@ -110,6 +111,19 @@ def is_english(source: str, caption: str) -> bool:
     return sum(word in caption_words for word in words) >= 0.8 * len(words)
 
 
+def repeats_source(source: str, caption: str) -> bool:
+    """Check if a caption so far only repeats words of an ASCII source transcript.
+
+    A caption that is still growing trails its transcript, so is_english's
+    word-for-word test cannot see yet that English is being repeated.
+    """
+    if not source.isascii():
+        return False
+    source_words = set(re.findall(r"[a-z']+", source.lower()))
+    caption_words = re.findall(r"[a-z']+", caption.lower())
+    return bool(caption_words) and all(word in source_words for word in caption_words)
+
+
 def translate_text(api_key: str, text: str) -> str | None:
     """Translate one transcript line to English with a text model.
 
@@ -177,6 +191,16 @@ class CaptionBuilder:
             self.shown = text
             self.on_partial(text)
 
+    def _show_partial(self) -> None:
+        """Show the caption so far, unless it is already known to be dropped."""
+        text = self.text.strip()
+        source = self._source()
+        dropped = self._answered() or is_english(source, text) or repeats_source(source, text)
+        if self._supported() and not dropped:
+            self._show(text)
+        elif self.shown:
+            self._show("")  # more transcript arrived and it turned out to be English
+
     def _source(self) -> str:
         """Source transcript text from around the current caption."""
         since = self.started - SUPPORT_SECONDS
@@ -200,12 +224,21 @@ class CaptionBuilder:
         now = self.clock()
         while self.inputs and self.inputs[0][0] < now - 60:
             self.inputs.popleft()
+        # The transcript trails the translation, so text that carries on a
+        # sentence already under way is the end of a line that has its caption.
+        # Only a recent caption counts: an unfinished line the model never
+        # translated must not stop the next line from reaching the text model.
+        tail = False
+        if now - self.last_output <= TAIL_SECONDS:
+            recent = "".join(d for t, d in self.inputs if t >= now - TAIL_SECONDS).rstrip()
+            tail = bool(recent) and recent[-1] not in SENTENCE_END
         self.inputs.append((now, delta))
-        # Text that arrives while the model is quiet may never be translated.
-        if self.untranslated or (not self.text and now - self.last_output > PAUSE_SECONDS):
+        # Text that starts while the model is quiet may never be translated.
+        quiet = not self.text and now - self.last_output > PAUSE_SECONDS
+        if self.untranslated or (quiet and not tail):
             self.untranslated += delta
         if self.text:
-            self._show(self.text.strip())
+            self._show_partial()
 
     def add_output(self, delta: str) -> None:
         now = self.clock()
@@ -216,8 +249,7 @@ class CaptionBuilder:
         self.untranslated = ""
         self.text += delta
         self.last_output = now
-        if self._supported() and not self._answered():
-            self._show(self.text.strip())
+        self._show_partial()
         stripped = self.text.rstrip()
         ended = stripped and stripped[-1] in SENTENCE_END
         too_long = len(self.text) >= MAX_CAPTION_CHARS and delta.startswith(" ")
@@ -250,7 +282,12 @@ class CaptionBuilder:
     def _translate_transcript(self) -> None:
         """Caption speech the model transcribed and then gave no translation for."""
         source, self.untranslated = self.untranslated.strip(), ""
-        if not source or not self.translate or is_english(source, ""):
+        if not source or not self.translate:
+            return
+        if is_english(source, ""):
+            # The model often sends no translation for English. Say so in the
+            # log, or a stretch of English looks like the app has stopped.
+            logger.info("Filtered English: %s", source)
             return
         self.answered_at = self.inputs[-1][0]
         translate, on_caption = self.translate, self.on_caption
@@ -281,7 +318,8 @@ class RealtimeEngine:
     def __init__(self, api_key: str, on_caption: callable, on_partial: callable,
                  on_event: callable = None):
         self._api_key = api_key
-        # Told ("in" | "out", delta) for each transcript delta; the evals record them.
+        # Told ("in" | "out", delta) for each transcript delta. The evals record
+        # them, and the app shows that speech is being heard.
         self._on_event = on_event
         self._on_caption = on_caption
         self._on_partial = on_partial

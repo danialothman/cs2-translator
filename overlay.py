@@ -7,6 +7,10 @@ import tkinter as tk
 from collections import deque
 import time
 
+FADE_STEPS = 8
+FADE_STEP_MS = 30  # a fade takes about a quarter of a second
+QUIET_MS = 1500  # how long after the last heard speech the activity mark stays
+
 
 class TranslationOverlay:
     def __init__(self, parent, settings: dict):
@@ -15,6 +19,12 @@ class TranslationOverlay:
         self.settings = settings
         self.captions = deque(maxlen=settings.get("max_captions", 5))
         self.partial = ""  # caption still being spoken, shown below the others
+        self.leaving = ""  # a dropped partial caption while it fades out
+        self.settling = False  # the newest caption is fading to its final colours
+        self.started = False  # some caption text has been shown
+        self._fades = {}  # tag -> id of its scheduled fade step
+        self.hearing = False  # speech is being heard; shown when no caption is
+        self._quiet_job = None
 
         max_captions = settings.get("max_captions", 5)
         alpha = settings.get("overlay_alpha", 0.8)
@@ -66,8 +76,20 @@ class TranslationOverlay:
         grip.bind("<Button-1>", self._start_resize)
         grip.bind("<B1-Motion>", self._on_resize)
 
+        self.text_color = text_color
+        self.timestamp_color = timestamp_color
+        self.bg_color = bg_color
+        # A caption still being spoken is dimmer than a finished one.
+        self.dim_color = self._blend(text_color, bg_color, 0.4)
         self.text_widget.tag_configure("timestamp", foreground=timestamp_color)
         self.text_widget.tag_configure("text", foreground=text_color)
+        self.text_widget.tag_configure("partial", foreground=self.dim_color)
+        # The idle line is fainter still, and brightens while speech is heard.
+        self.faint_color = self._blend(text_color, bg_color, 0.7)
+        self.text_widget.tag_configure("hint", foreground=self.faint_color)
+        # The newest caption, while it settles
+        self.text_widget.tag_configure("new_timestamp", foreground=timestamp_color)
+        self.text_widget.tag_configure("new_text", foreground=text_color)
 
         self._position_window()
         self._drag_data = {"x": 0, "y": 0}
@@ -115,37 +137,127 @@ class TranslationOverlay:
         self.root.geometry(f"{w}x{h}")
         return "break"
 
+    def _blend(self, start: str, end: str, amount: float) -> str:
+        """The colour that is `amount` of the way from start to end."""
+        a, b = self.root.winfo_rgb(start), self.root.winfo_rgb(end)
+        return "#" + "".join(f"{int(x + (y - x) * amount) >> 8:02x}" for x, y in zip(a, b))
+
+    def _fade(self, tag: str, start: str, end: str, done: callable = None):
+        """Move a tag's colour from start to end in steps, then call done."""
+        self._cancel_fade(tag)
+
+        def step(n: int):
+            self.text_widget.tag_configure(tag, foreground=self._blend(start, end, n / FADE_STEPS))
+            if n < FADE_STEPS:
+                self._fades[tag] = self.root.after(FADE_STEP_MS, step, n + 1)
+            else:
+                self._fades.pop(tag, None)
+                if done:
+                    done()
+
+        step(0)
+
+    def _cancel_fade(self, tag: str):
+        job = self._fades.pop(tag, None)
+        if job is not None:
+            self.root.after_cancel(job)
+
     def add_caption(self, text: str):
         """Add a new caption to the display (must be called from main thread)."""
         timestamp = time.strftime("%H:%M:%S")
-
-        if len(self.captions) == 0:
-            self.text_widget.config(state=tk.NORMAL)
-            self.text_widget.delete(1.0, tk.END)
-            self.text_widget.config(state=tk.DISABLED)
-
+        was_partial = bool(self.partial)
         self.captions.append({"timestamp": timestamp, "text": text})
         self.partial = ""
+        self.leaving = ""
+        self.started = True
+        self.settling = True
+        self._cancel_fade("partial")
+        # The line it grew from brightens in place; its timestamp fades in.
+        self._fade("new_text", self.dim_color if was_partial else self.bg_color,
+                   self.text_color, done=self._settled)
+        self._fade("new_timestamp", self.bg_color, self.timestamp_color)
+        self._update_display()
+
+    def _settled(self):
+        self.settling = False
         self._update_display()
 
     def set_partial(self, text: str):
         """Show a caption that is still growing; "" removes it (main thread only)."""
         if text == self.partial:
             return
-        self.partial = text
+        old, self.partial = self.partial, text
+        if text:
+            self.started = True
+            if not old:
+                self.leaving = ""
+                self._fade("partial", self.bg_color, self.dim_color)
+        else:
+            # Dropped: let it fade out instead of vanishing.
+            self.leaving = old
+            self._fade("partial", self.dim_color, self.bg_color, done=self._left)
+        self._update_display()
+
+    def _left(self):
+        self.leaving = ""
+        self._update_display()
+
+    def heard(self):
+        """Mark that speech is being heard, captioned or not (main thread only).
+
+        Speech that gets no caption, such as English, would otherwise leave
+        the overlay looking frozen.
+        """
+        self.started = True
+        # The mark is fading out after a pause; speech resumed, so bring it back.
+        quieting = self.hearing and self._quiet_job is None
+        if self._quiet_job is not None:
+            self.root.after_cancel(self._quiet_job)
+        self._quiet_job = self.root.after(QUIET_MS, self._quiet)
+        if not self.hearing:
+            self.hearing = True
+            self._fade("hint", self._rest_color(), self.dim_color)
+            self._update_display()
+        elif quieting or "hint" not in self._fades:
+            # Each new piece of speech makes the mark glow, then settle.
+            self._fade("hint", self.text_color, self.dim_color)
+
+    def _rest_color(self) -> str:
+        # With captions on screen the mark disappears between lines.
+        return self.bg_color if self.captions else self.faint_color
+
+    def _quiet(self):
+        self._quiet_job = None
+        self._fade("hint", self.dim_color, self._rest_color(), done=self._rested)
+
+    def _rested(self):
+        self.hearing = False
+        self.text_widget.tag_configure("hint", foreground=self.faint_color)
         self._update_display()
 
     def _update_display(self):
         self.text_widget.config(state=tk.NORMAL)
         self.text_widget.delete(1.0, tk.END)
-        for caption in self.captions:
-            self.text_widget.insert(tk.END, f"[{caption['timestamp']}] ", "timestamp")
-            self.text_widget.insert(tk.END, f"{caption['text']}\n", "text")
-        if self.partial:
-            self.text_widget.insert(tk.END, f"{self.partial} …", "text")
+        newest = len(self.captions) - 1 if self.settling else -1
+        for i, caption in enumerate(self.captions):
+            new = "new_" if i == newest else ""
+            self.text_widget.insert(tk.END, f"[{caption['timestamp']}] ", new + "timestamp")
+            self.text_widget.insert(tk.END, f"{caption['text']}\n", new + "text")
+        line = self.partial or self.leaving
+        if line:
+            self.text_widget.insert(tk.END, f"{line} …", "partial")
         self.text_widget.config(state=tk.DISABLED)
-        if not self.captions and not self.partial:
-            self._add_initial_message()
+        if not line:
+            self.text_widget.config(state=tk.NORMAL)
+            if self.captions:
+                if self.hearing:
+                    self.text_widget.insert(tk.END, "…", "hint")
+            elif self.started:
+                # Keep the box calm between lines instead of the start-up text.
+                self.text_widget.insert(tk.END, "Listening…", "hint")
+            self.text_widget.config(state=tk.DISABLED)
+            if not self.captions and not self.started:
+                self._add_initial_message()
         self.text_widget.see(tk.END)
 
     def show(self):
@@ -155,4 +267,8 @@ class TranslationOverlay:
         self.root.withdraw()
 
     def destroy(self):
+        for tag in list(self._fades):
+            self._cancel_fade(tag)
+        if self._quiet_job is not None:
+            self.root.after_cancel(self._quiet_job)
         self.root.destroy()
