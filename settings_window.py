@@ -273,6 +273,8 @@ class SettingsWindow:
                 api_key,
                 on_caption=lambda text: post(overlay.add_caption, text),
                 on_partial=lambda text: post(overlay.set_partial, text),
+                # Transcript text means speech was heard, even if it gets no caption.
+                on_event=lambda kind, delta: post(overlay.heard) if kind == "in" else None,
             ),
             input_queue=audio_queue,
             on_error=on_error,
