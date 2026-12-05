@@ -39,6 +39,7 @@ MAX_CAPTION_CHARS = 200
 SUPPORT_SECONDS = 8.0
 # The model sometimes transcribes a short line and never translates it. After
 # this long with no translation, the transcript goes to a text model instead.
+TAIL_SECONDS = 6.0  # a transcript can trail its caption by this long
 UNTRANSLATED_SECONDS = 3.0
 TEXT_MODEL = "gpt-6-luna"
 TEXT_URL = "https://api.openai.com/v1/responses"
@@ -223,9 +224,14 @@ class CaptionBuilder:
         now = self.clock()
         while self.inputs and self.inputs[0][0] < now - 60:
             self.inputs.popleft()
+        # The transcript trails the translation, so text that carries on a
+        # sentence already under way is the end of a line that has its caption.
+        recent = "".join(d for t, d in self.inputs if t >= now - TAIL_SECONDS).rstrip()
+        tail = bool(recent) and recent[-1] not in SENTENCE_END
         self.inputs.append((now, delta))
-        # Text that arrives while the model is quiet may never be translated.
-        if self.untranslated or (not self.text and now - self.last_output > PAUSE_SECONDS):
+        # Text that starts while the model is quiet may never be translated.
+        quiet = not self.text and now - self.last_output > PAUSE_SECONDS
+        if self.untranslated or (quiet and not tail):
             self.untranslated += delta
         if self.text:
             self._show_partial()
