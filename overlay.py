@@ -209,6 +209,8 @@ class TranslationOverlay:
         the overlay looking frozen.
         """
         self.started = True
+        # The mark is fading out after a pause; speech resumed, so bring it back.
+        quieting = self.hearing and self._quiet_job is None
         if self._quiet_job is not None:
             self.root.after_cancel(self._quiet_job)
         self._quiet_job = self.root.after(QUIET_MS, self._quiet)
@@ -216,7 +218,7 @@ class TranslationOverlay:
             self.hearing = True
             self._fade("hint", self._rest_color(), self.dim_color)
             self._update_display()
-        elif "hint" not in self._fades:
+        elif quieting or "hint" not in self._fades:
             # Each new piece of speech makes the mark glow, then settle.
             self._fade("hint", self.text_color, self.dim_color)
 
