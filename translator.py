@@ -37,9 +37,9 @@ MAX_CAPTION_CHARS = 200
 # shortly before or during the caption. Text with no transcript near it is
 # invented.
 SUPPORT_SECONDS = 8.0
+TAIL_SECONDS = 6.0  # a transcript can trail its caption by this long
 # The model sometimes transcribes a short line and never translates it. After
 # this long with no translation, the transcript goes to a text model instead.
-TAIL_SECONDS = 6.0  # a transcript can trail its caption by this long
 UNTRANSLATED_SECONDS = 3.0
 TEXT_MODEL = "gpt-6-luna"
 TEXT_URL = "https://api.openai.com/v1/responses"
@@ -226,8 +226,12 @@ class CaptionBuilder:
             self.inputs.popleft()
         # The transcript trails the translation, so text that carries on a
         # sentence already under way is the end of a line that has its caption.
-        recent = "".join(d for t, d in self.inputs if t >= now - TAIL_SECONDS).rstrip()
-        tail = bool(recent) and recent[-1] not in SENTENCE_END
+        # Only a recent caption counts: an unfinished line the model never
+        # translated must not stop the next line from reaching the text model.
+        tail = False
+        if now - self.last_output <= TAIL_SECONDS:
+            recent = "".join(d for t, d in self.inputs if t >= now - TAIL_SECONDS).rstrip()
+            tail = bool(recent) and recent[-1] not in SENTENCE_END
         self.inputs.append((now, delta))
         # Text that starts while the model is quiet may never be translated.
         quiet = not self.text and now - self.last_output > PAUSE_SECONDS
@@ -314,7 +318,8 @@ class RealtimeEngine:
     def __init__(self, api_key: str, on_caption: callable, on_partial: callable,
                  on_event: callable = None):
         self._api_key = api_key
-        # Told ("in" | "out", delta) for each transcript delta; the evals record them.
+        # Told ("in" | "out", delta) for each transcript delta. The evals record
+        # them, and the app shows that speech is being heard.
         self._on_event = on_event
         self._on_caption = on_caption
         self._on_partial = on_partial
