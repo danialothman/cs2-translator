@@ -46,6 +46,10 @@ HOLD_SECONDS = 3.0
 # within this long, means the transcript has stalled. Captions that start
 # within this long of the last one shown that way are shown without it.
 STALL_SECONDS = 30.0
+# On some audio the transcript comes and goes all session. Once it has stalled,
+# a caption with no transcript within this long of the last one is shown from
+# the first line, or every new gap would cost a line or two.
+STALL_MEMORY_SECONDS = 180.0
 # The transcript of a caption shown without one can still turn up this much
 # later. It is not sent to the text model, or the line would be captioned twice.
 ECHO_SECONDS = 15.0
@@ -203,6 +207,7 @@ class CaptionBuilder:
         # A separate caption after them is the sign of a stalled transcript.
         self.unbacked = None
         self.stalled_at = float("-inf")  # when a caption was last shown without one
+        self.stall_seen = float("-inf")  # the same, but fresh transcript does not clear it
         # Transcript text up to this time belongs to a caption already decided.
         self.tail_until = float("-inf")
         self.echo_until = float("-inf")  # see ECHO_SECONDS
@@ -240,7 +245,8 @@ class CaptionBuilder:
         stall is not dropped for taking a while to say.
         """
         started = self.started if started is None else started
-        return started - self.stalled_at <= STALL_SECONDS
+        return (started - self.stalled_at <= STALL_SECONDS
+                or started - self.stall_seen <= STALL_MEMORY_SECONDS)
 
     def _answered(self) -> bool:
         """The text model already captioned the transcript this caption rests on."""
@@ -380,7 +386,7 @@ class CaptionBuilder:
                 started - first[1] >= PAUSE_SECONDS or spoken - first[0] >= SUPPORT_SECONDS)
             if separate or self._stalled(started):
                 self.unbacked = None
-                self.stalled_at = now
+                self.stalled_at = self.stall_seen = now
                 self.tail_until = max(self.tail_until, spoken + TAIL_SECONDS)
                 self.echo_until = max(self.echo_until, spoken + ECHO_SECONDS)
                 self._emit("Translation (no transcript)", text)

@@ -108,7 +108,7 @@ All settings are configured through the GUI and persisted in `%APPDATA%\CS2Trans
 
 ### Hallucinated translations (e.g. "Thank you for watching")
 - Speech models invent lines over silence and noise. The app drops a caption that has no transcript of speech behind it, and a list of common invented lines
-- OpenAI's transcript sometimes stops for a minute while the translation carries on. The first line without a transcript is dropped ("Filtered hallucination" in the log). The lines after it are shown, marked "no transcript" in the log: each stays dim for up to three seconds, or until the next line starts, in case a late transcript shows it was English. English whose transcript never arrives is captioned during such a stretch
+- OpenAI's transcript sometimes stops for a minute while the translation carries on. The first line without a transcript is dropped ("Filtered hallucination" in the log), once: if the transcript returns and stops again within three minutes, nothing more is dropped. The lines after it are shown, marked "no transcript" in the log: each stays dim for up to three seconds, or until the next line starts, in case a late transcript shows it was English. English whose transcript never arrives is captioned during such a stretch
 
 ## Privacy
 
