@@ -107,7 +107,8 @@ All settings are configured through the GUI and persisted in `%APPDATA%\CS2Trans
 - The app drops a caption when the model's transcript of the speech is English. Short or noisy English lines can be misheard as another language and still get a caption
 
 ### Hallucinated translations (e.g. "Thank you for watching")
-- Speech models invent lines over silence and noise. The app drops captions that have no speech behind them, and a list of common invented lines
+- Speech models invent lines over silence and noise. The app drops a caption that has no transcript of speech behind it, and a list of common invented lines
+- OpenAI's transcript sometimes stops for a minute while the translation carries on. The first caption without a transcript is dropped ("Filtered hallucination" in the log); the ones that follow are shown, marked "no transcript" in the log. English is not filtered during such a stretch, because there is no transcript to test
 
 ## Privacy
 

@@ -37,6 +37,10 @@ MAX_CAPTION_CHARS = 200
 # shortly before or during the caption. Text with no transcript near it is
 # invented.
 SUPPORT_SECONDS = 8.0
+# The transcript sometimes stops for a minute or more while the translation
+# carries on. One caption with no transcript is dropped; another one within
+# this long means the transcript has stalled, and captions are shown again.
+STALL_SECONDS = 30.0
 TAIL_SECONDS = 6.0  # a transcript can trail its caption by this long
 # The model sometimes transcribes a short line and never translates it. After
 # this long with no translation, the transcript goes to a text model instead.
@@ -184,6 +188,7 @@ class CaptionBuilder:
         # Time of the last transcript text sent to the text model. Model output
         # with no newer transcript is a late answer to the same line.
         self.answered_at = float("-inf")
+        self.unsupported_at = float("-inf")  # when a caption last had no transcript
         self.shown = ""
 
     def _show(self, text: str) -> None:
@@ -196,7 +201,8 @@ class CaptionBuilder:
         text = self.text.strip()
         source = self._source()
         dropped = self._answered() or is_english(source, text) or repeats_source(source, text)
-        if self._supported() and not dropped:
+        # With the transcript stalled there is nothing to test the caption against.
+        if (self._supported() and not dropped) or (not self._supported() and self._stalled()):
             self._show(text)
         elif self.shown:
             self._show("")  # more transcript arrived and it turned out to be English
@@ -208,6 +214,10 @@ class CaptionBuilder:
 
     def _supported(self) -> bool:
         return bool(self.inputs) and self.inputs[-1][0] >= self.started - SUPPORT_SECONDS
+
+    def _stalled(self) -> bool:
+        """The transcript has stopped while speech goes on being translated."""
+        return self.clock() - self.unsupported_at <= STALL_SECONDS
 
     def _answered(self) -> bool:
         """The text model already captioned the transcript this caption rests on."""
@@ -268,14 +278,18 @@ class CaptionBuilder:
         text, self.text = self.text.strip(), ""
         if not text:
             return
-        if not self._supported() or is_hallucination(text):
+        supported = self._supported()
+        stalled = not supported and self._stalled()
+        if not supported:
+            self.unsupported_at = self.clock()
+        if not (supported or stalled) or is_hallucination(text):
             self._drop("hallucination", text)
-        elif self._answered():
+        elif supported and self._answered():
             self._drop("already translated", text)
-        elif is_english(self._source(), text):
+        elif supported and is_english(self._source(), text):
             self._drop("English", text)
         else:
-            logger.info("Translation: %s", text)
+            logger.info("Translation (no transcript): %s" if stalled else "Translation: %s", text)
             self.shown = ""  # the caption replaces the partial line
             self.on_caption(text)
 
