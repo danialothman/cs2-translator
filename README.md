@@ -134,6 +134,7 @@ cs2-translator/
 ├── phrasebook.py       # Callouts to say back, and which language is being spoken
 ├── audio_capture.py    # Audio device enumeration and capture
 ├── config_manager.py   # Settings persistence (JSON + keyring)
+├── tests/              # Offline tests for caption decisions and language detection
 ├── docs/               # README screenshots
 ├── requirements.txt    # Python dependencies
 ├── build.py            # PyInstaller build script
