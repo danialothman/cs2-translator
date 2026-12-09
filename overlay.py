@@ -4,8 +4,11 @@ Overlay window for displaying captions
 """
 
 import tkinter as tk
+import tkinter.font as tkfont
 from collections import deque
 import time
+
+from phrasebook import PHRASES
 
 FADE_STEPS = 8
 FADE_STEP_MS = 30  # a fade takes about a quarter of a second
@@ -94,6 +97,7 @@ class TranslationOverlay:
         self._position_window()
         self._drag_data = {"x": 0, "y": 0}
         self._add_initial_message()
+        self.phrases = PhrasePanel(self.root, settings, self.dim_color)
 
     def _position_window(self):
         """Position the window at bottom center of screen."""
@@ -260,6 +264,10 @@ class TranslationOverlay:
                 self._add_initial_message()
         self.text_widget.see(tk.END)
 
+    def show_phrases(self, language: str | None):
+        """Show callouts to say back in this language; None hides them."""
+        self.phrases.show(language)
+
     def show(self):
         self.root.deiconify()
 
@@ -272,3 +280,77 @@ class TranslationOverlay:
         if self._quiet_job is not None:
             self.root.after_cancel(self._quiet_job)
         self.root.destroy()
+
+
+class PhrasePanel:
+    """A small window above the captions: callouts to say back to a teammate.
+
+    It is a child of the caption window, so it closes with it.
+    """
+
+    def __init__(self, overlay_root, settings: dict, dim_color: str):
+        self.overlay_root = overlay_root
+        self.root = tk.Toplevel(overlay_root)
+        self.root.withdraw()
+        self.root.overrideredirect(True)
+        self.root.attributes("-topmost", True)
+        self.root.attributes("-alpha", settings.get("overlay_alpha", 0.8))
+        bg_color = settings.get("background_color", "black")
+        self.root.configure(bg=bg_color)
+        family = settings.get("font_family", "Segoe UI")
+        size = settings.get("font_size", 11)
+        self.font = tkfont.Font(family=family, size=size)
+        self.bold = tkfont.Font(family=family, size=size, weight="bold")
+        self.text_widget = tk.Text(
+            self.root, font=self.font, bg=bg_color, wrap=tk.NONE, relief=tk.FLAT,
+            padx=15, pady=10, borderwidth=0, highlightthickness=0,
+        )
+        self.text_widget.pack(expand=True, fill=tk.BOTH)
+        self.text_widget.config(state=tk.DISABLED, cursor="fleur")
+        self.text_widget.bindtags((self.text_widget, self.root, "all"))
+        self.text_widget.tag_configure("title", foreground=dim_color)
+        self.text_widget.tag_configure(
+            "english", foreground=settings.get("timestamp_color", "#FFD700"))
+        self.text_widget.tag_configure(
+            "say", foreground=settings.get("text_color", "#00FF00"), font=self.bold)
+        self.text_widget.tag_configure("native", foreground=dim_color)
+        self.root.bind("<Button-1>", self._start_move)
+        self.root.bind("<B1-Motion>", self._on_move)
+        self._drag = (0, 0)
+        self._placed = False  # the user may have dragged it; do not move it back
+
+    def show(self, language: str | None):
+        if language not in PHRASES:
+            self.root.withdraw()
+            return
+        name, phrases = PHRASES[language]
+        gap = 24
+        say_at = max(self.font.measure(english) for english, _, _ in phrases) + gap
+        native_at = say_at + max(self.bold.measure(say) for _, say, _ in phrases) + gap
+        width = native_at + max(self.font.measure(native) for _, _, native in phrases) + 30
+        height = (len(phrases) + 1) * self.font.metrics("linespace") + 24
+        self.text_widget.config(state=tk.NORMAL, tabs=(say_at, native_at))
+        self.text_widget.delete(1.0, tk.END)
+        self.text_widget.insert(tk.END, f"Say it in {name}", "title")
+        for english, say, native in phrases:
+            self.text_widget.insert(tk.END, f"\n{english}\t", "english")
+            self.text_widget.insert(tk.END, f"{say}\t", "say")
+            self.text_widget.insert(tk.END, native, "native")
+        self.text_widget.config(state=tk.DISABLED)
+        if self._placed:
+            self.root.geometry(f"{width}x{height}")
+        else:
+            # Just above the captions, or below them when there is no room.
+            x = self.overlay_root.winfo_x()
+            y = self.overlay_root.winfo_y() - height - 8
+            if y < 0:
+                y = self.overlay_root.winfo_y() + self.overlay_root.winfo_height() + 8
+            self.root.geometry(f"{width}x{height}+{x}+{y}")
+            self._placed = True
+        self.root.deiconify()
+
+    def _start_move(self, event):
+        self._drag = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
+
+    def _on_move(self, event):
+        self.root.geometry(f"+{event.x_root - self._drag[0]}+{event.y_root - self._drag[1]}")

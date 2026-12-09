@@ -12,6 +12,7 @@ Real-time voice translation overlay for CS2 (Counter-Strike 2) that translates f
 - **Real-time** — audio is streamed as it plays, and each caption appears word by word a second or two behind the speaker
 - **Multi-language** — the model detects the spoken language automatically (Chinese, Japanese, Korean, Russian, Spanish, French, German, and more)
 - **Filtering** — drops lines the model invents over silence and noise, and most speech that is already English
+- **Callouts to say back** — when a teammate speaks Mandarin, Russian, Korean or Japanese, a small panel shows how to say ten common callouts in that language
 - **Desktop app with GUI** — settings window with audio device picker and live log panel
 - **Secure** — API key stored in Windows Credential Manager, not in files
 - **WASAPI loopback** — capture speaker/headphone output directly, no virtual cable needed
@@ -58,6 +59,12 @@ You do not need to pick a source language. The model detects it as people speak.
 
 The overlay appears on top of your game showing timestamped translations. Drag it to reposition.
 
+### Callouts to say back
+
+Once the app has heard a few lines of Mandarin, Russian, Korean or Japanese, a second panel appears above the captions. It lists ten callouts in that language: the five player colours, "drop me a gun", "drop me a smoke", "smoke window", "rotate" and "save". Each has a spelling to read aloud and the native script. Drag the panel to move it, or untick **Show callouts to say back in a teammate's language** to hide it.
+
+The app tells these four languages apart by their script. It shows no panel for languages written in Latin letters, such as Spanish or Turkish. The phrases are a starting set and have not been checked by native speakers; corrections are welcome in `phrasebook.py`.
+
 ## API Costs
 
 The app uses OpenAI's `gpt-realtime-translate` model, which costs **$0.034 per minute** of audio sent. That is about **$2 per hour**.
@@ -71,6 +78,7 @@ Now and then the model hears a short line and does not translate it. The app the
 All settings are configured through the GUI and persisted in `%APPDATA%\CS2Translator\settings.json`. The API key is never written to this file. Available options:
 
 - **Audio device** — any input device or speaker loopback
+- **Callouts** — show or hide the panel of callouts to say back
 - **Overlay** — colours, font, size and caption count, by editing the file
 
 ## Troubleshooting
@@ -122,6 +130,7 @@ cs2-translator/
 ├── settings_window.py  # GUI settings and control window
 ├── overlay.py          # Translation overlay display
 ├── translator.py       # OpenAI realtime translation session and caption filter
+├── phrasebook.py       # Callouts to say back, and which language is being spoken
 ├── audio_capture.py    # Audio device enumeration and capture
 ├── config_manager.py   # Settings persistence (JSON + keyring)
 ├── docs/               # README screenshots
