@@ -101,12 +101,18 @@ class TranslationOverlay:
         self._drag_data = {"x": 0, "y": 0}
         self._add_initial_message()
         self.phrases = PhrasePanel(self.root, settings, self.dim_color, self._click_phrases)
-        # Shown in the corner once a language is heard: click to hide or show
-        # the callouts. The game has the keyboard, so this is done by mouse.
+        # A row above the captions, there once a language is heard: click its
+        # label to hide or show the callouts. The game has the keyboard, so
+        # this is done by mouse. It has its own row so it never covers a caption.
+        self.phrases_bar = tk.Frame(self.root, bg=bg_color)
         self.phrases_button = tk.Label(
-            self.root, font=(font_family, 9), bg=bg_color, fg=self.dim_color, cursor="hand2",
+            self.phrases_bar, font=(font_family, 9), bg=bg_color, fg=self.dim_color,
+            cursor="hand2",
         )
+        self.phrases_button.pack(side=tk.RIGHT, padx=6)
         self.phrases_button.bind("<Button-1>", self._click_phrases)
+        # A press that moves a little must not drag the window.
+        self.phrases_button.bind("<B1-Motion>", lambda event: "break")
 
     def _position_window(self):
         """Position the window at bottom center of screen."""
@@ -290,12 +296,12 @@ class TranslationOverlay:
 
     def _refresh_phrases(self):
         if not self.language:
-            self.phrases_button.place_forget()
+            self.phrases_bar.pack_forget()
             self.phrases.show(None)
             return
         self.phrases_button.config(
             text="Callouts ▾" if self.phrases_visible else "Callouts ▸")
-        self.phrases_button.place(relx=1.0, rely=0.0, anchor="ne", x=-6, y=2)
+        self.phrases_bar.pack(side=tk.TOP, fill=tk.X, before=self.text_widget)
         self.phrases.show(self.language if self.phrases_visible else None)
 
     def show(self):
@@ -351,6 +357,7 @@ class PhrasePanel:
         )
         close.place(relx=1.0, rely=0.0, anchor="ne", x=-6, y=2)
         close.bind("<Button-1>", on_close)
+        close.bind("<B1-Motion>", lambda event: "break")  # not the start of a drag
         self._drag = (0, 0)
         self._placed = False  # the user may have dragged it; do not move it back
 
