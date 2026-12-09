@@ -175,14 +175,25 @@ class StalledTranscript(unittest.TestCase):
         self.assertEqual(shown, [])
         self.assertEqual(dropped, ["Okay then.", "Come over here."])
 
-    def test_fresh_transcript_ends_the_stall(self):
+    def test_after_a_stall_the_next_gap_is_shown_from_its_first_line(self):
+        # The transcript comes back and goes again: no second penalty.
         shown, dropped = replay([
             (0.0, "out", " Hm there."), (5.0, "out", " Line one."),
-            (12.0, "in", "let's go there now yeah okay"),
-            (25.0, "out", " Invented line."),
-        ], 35, translate=lambda s: "TEXT MODEL")
-        self.assertEqual(texts(shown), ["Line one."])
-        self.assertEqual(dropped, ["Hm there.", "Invented line."])
+            (40.0, "in", "救我"), (40.5, "out", " Save me!"),
+            (60.0, "out", " Next gap, first line."), (64.0, "out", " Second line."),
+        ], 75)
+        self.assertEqual(
+            texts(shown), ["Line one.", "Save me!", "Next gap, first line.", "Second line."])
+        self.assertEqual(dropped, ["Hm there."])
+
+    def test_a_stall_is_forgotten_after_a_few_minutes(self):
+        shown, dropped = replay([
+            (0.0, "out", " Hm there."), (5.0, "out", " Line one."),
+            (40.0, "in", "救我"), (40.5, "out", " Save me!"),
+            (300.0, "out", " Much later."),
+        ], 310)
+        self.assertEqual(texts(shown), ["Line one.", "Save me!"])
+        self.assertEqual(dropped, ["Hm there.", "Much later."])
 
     def test_late_answer_to_a_line_the_text_model_captioned_starts_nothing(self):
         shown, dropped = replay([
@@ -208,8 +219,8 @@ class StalledTranscript(unittest.TestCase):
 
     def test_stall_ends_after_a_long_silence(self):
         shown, dropped = replay([
-            (1.0, "out", " One."), (6.0, "out", " Two."), (60.0, "out", " Much later."),
-        ], 70)
+            (1.0, "out", " One."), (6.0, "out", " Two."), (300.0, "out", " Much later."),
+        ], 310)
         self.assertEqual(texts(shown), ["Two."])
         self.assertEqual(dropped, ["One.", "Much later."])
 
