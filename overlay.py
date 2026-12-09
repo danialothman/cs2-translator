@@ -16,10 +16,13 @@ QUIET_MS = 1500  # how long after the last heard speech the activity mark stays
 
 
 class TranslationOverlay:
-    def __init__(self, parent, settings: dict):
+    def __init__(self, parent, settings: dict, on_phrases_toggled: callable = None):
         """Initialize the overlay as a Toplevel window."""
         self.root = tk.Toplevel(parent)
         self.settings = settings
+        self.language = None  # phrasebook language being spoken, if any
+        self.phrases_visible = settings.get("show_phrases", True)
+        self.on_phrases_toggled = on_phrases_toggled  # told when a click changes it
         self.captions = deque(maxlen=settings.get("max_captions", 5))
         self.partial = ""  # caption still being spoken, shown below the others
         self.leaving = ""  # a dropped partial caption while it fades out
@@ -97,7 +100,13 @@ class TranslationOverlay:
         self._position_window()
         self._drag_data = {"x": 0, "y": 0}
         self._add_initial_message()
-        self.phrases = PhrasePanel(self.root, settings, self.dim_color)
+        self.phrases = PhrasePanel(self.root, settings, self.dim_color, self._click_phrases)
+        # Shown in the corner once a language is heard: click to hide or show
+        # the callouts. The game has the keyboard, so this is done by mouse.
+        self.phrases_button = tk.Label(
+            self.root, font=(font_family, 9), bg=bg_color, fg=self.dim_color, cursor="hand2",
+        )
+        self.phrases_button.bind("<Button-1>", self._click_phrases)
 
     def _position_window(self):
         """Position the window at bottom center of screen."""
@@ -264,9 +273,30 @@ class TranslationOverlay:
                 self._add_initial_message()
         self.text_widget.see(tk.END)
 
-    def show_phrases(self, language: str | None):
-        """Show callouts to say back in this language; None hides them."""
-        self.phrases.show(language)
+    def set_language(self, language: str | None):
+        """Offer callouts to say back in this language; None means none is known."""
+        self.language = language
+        self._refresh_phrases()
+
+    def set_phrases_visible(self, visible: bool):
+        self.phrases_visible = visible
+        self._refresh_phrases()
+
+    def _click_phrases(self, event=None):
+        self.set_phrases_visible(not self.phrases_visible)
+        if self.on_phrases_toggled:
+            self.on_phrases_toggled(self.phrases_visible)
+        return "break"  # a click here is not the start of a drag
+
+    def _refresh_phrases(self):
+        if not self.language:
+            self.phrases_button.place_forget()
+            self.phrases.show(None)
+            return
+        self.phrases_button.config(
+            text="Callouts ▾" if self.phrases_visible else "Callouts ▸")
+        self.phrases_button.place(relx=1.0, rely=0.0, anchor="ne", x=-6, y=2)
+        self.phrases.show(self.language if self.phrases_visible else None)
 
     def show(self):
         self.root.deiconify()
@@ -288,7 +318,7 @@ class PhrasePanel:
     It is a child of the caption window, so it closes with it.
     """
 
-    def __init__(self, overlay_root, settings: dict, dim_color: str):
+    def __init__(self, overlay_root, settings: dict, dim_color: str, on_close: callable):
         self.overlay_root = overlay_root
         self.root = tk.Toplevel(overlay_root)
         self.root.withdraw()
@@ -316,6 +346,11 @@ class PhrasePanel:
         self.text_widget.tag_configure("native", foreground=dim_color)
         self.root.bind("<Button-1>", self._start_move)
         self.root.bind("<B1-Motion>", self._on_move)
+        close = tk.Label(
+            self.root, text="✕", font=(family, 9), bg=bg_color, fg=dim_color, cursor="hand2",
+        )
+        close.place(relx=1.0, rely=0.0, anchor="ne", x=-6, y=2)
+        close.bind("<Button-1>", on_close)
         self._drag = (0, 0)
         self._placed = False  # the user may have dragged it; do not move it back
 

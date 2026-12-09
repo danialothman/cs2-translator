@@ -61,7 +61,7 @@ The overlay appears on top of your game showing timestamped translations. Drag i
 
 ### Callouts to say back
 
-Once the app has heard a few lines of Mandarin, Russian, Korean or Japanese, a second panel appears above the captions. It lists callouts in that language: the five player colours, "drop me a gun", "drop me a smoke", "smoke window", "rotate", "watch behind" and "save". Each has a spelling to read aloud and the native script. Drag the panel to move it, or untick **Show callouts to say back in a teammate's language** to hide it.
+Once the app has heard a few lines of Mandarin, Russian, Korean or Japanese, a second panel appears above the captions. It lists callouts in that language: the five player colours, "drop me a gun", "drop me a smoke", "smoke window", "rotate", "watch behind" and "save". Each has a spelling to read aloud and the native script. Drag the panel to move it. Click its **✕**, or **Callouts** in the corner of the caption overlay, to hide it; click **Callouts** again to bring it back. The **Show callouts to say back in a teammate's language** checkbox does the same.
 
 The app tells these four languages apart by their script. It shows no panel for languages written in Latin letters, such as Spanish or Turkish. The phrases are a starting set and have not been checked by native speakers; corrections are welcome in `phrasebook.py`.
 

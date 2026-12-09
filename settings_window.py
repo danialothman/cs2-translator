@@ -46,7 +46,6 @@ class SettingsWindow:
         self.settings = load_settings()
         self.devices = []
         self.overlay = None
-        self.language = None  # phrasebook language heard in this session
         self.capture_thread = None
         self.translator_thread = None
         self.stop_event = threading.Event()
@@ -229,7 +228,16 @@ class SettingsWindow:
         except OSError as e:
             logging.error("Could not save settings: %s", e)
         if self.overlay:
-            self.overlay.show_phrases(self.language if self.show_phrases_var.get() else None)
+            self.overlay.set_phrases_visible(self.show_phrases_var.get())
+
+    def _phrases_clicked(self, visible: bool):
+        """The callouts were hidden or shown by a click on the overlay."""
+        self.show_phrases_var.set(visible)
+        self.settings["show_phrases"] = visible
+        try:
+            save_settings(self.settings)
+        except OSError as e:
+            logging.error("Could not save settings: %s", e)
 
     def _start(self):
         api_key = self.api_key_var.get().strip()
@@ -256,7 +264,7 @@ class SettingsWindow:
         # old, set event, so they exit and cannot feed the new session.
         stop_event = threading.Event()
         audio_queue = queue.Queue(maxsize=AUDIO_QUEUE_SIZE)
-        overlay = TranslationOverlay(self.root, self.settings)
+        overlay = TranslationOverlay(self.root, self.settings, self._phrases_clicked)
         self.stop_event = stop_event
         self.overlay = overlay
 
@@ -278,14 +286,11 @@ class SettingsWindow:
             post(self._show_error, message)
 
         tracker = LanguageTracker()
-        self.language = None
 
         def show_language(language):
-            self.language = language  # None: what was heard turned out not to be it
             if language:
                 logging.info("Heard %s", PHRASES[language][0])
-            if self.show_phrases_var.get():
-                overlay.show_phrases(language)
+            overlay.set_language(language)  # None: what was heard turned out not to be it
 
         def on_event(kind, delta):
             if kind != "in":
