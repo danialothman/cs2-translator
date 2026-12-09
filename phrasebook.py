@@ -18,6 +18,7 @@ PHRASES = {
         ("Drop me a smoke", "gěi wǒ ge yān", "给我个烟"),
         ("Smoke window", "fēng chuāng kǒu", "封窗口"),
         ("Rotate", "zhuǎn diǎn", "转点"),
+        ("Watch behind", "xiǎo xīn hòu miàn", "小心后面"),
         ("Save", "bǎo qiāng", "保枪"),
     ]),
     "ru": ("Russian", [
@@ -30,6 +31,7 @@ PHRASES = {
         ("Drop me a smoke", "skin' smok", "скинь смок"),
         ("Smoke window", "smok v ok-NO", "смок в окно"),
         ("Rotate", "ro-TI-ru-yem-sya", "ротируемся"),
+        ("Watch behind", "SMOT-ri ZZA-di", "смотри сзади"),
         ("Save", "seyv", "сейв"),
     ]),
     "ko": ("Korean", [
@@ -42,6 +44,7 @@ PHRASES = {
         ("Drop me a smoke", "yeonmak jom jwo", "연막 좀 줘"),
         ("Smoke window", "changmun-e yeonmak", "창문에 연막"),
         ("Rotate", "roteisyeon", "로테이션"),
+        ("Watch behind", "dwi josim", "뒤 조심"),
         ("Save", "seibeu", "세이브"),
     ]),
     "ja": ("Japanese", [
@@ -54,6 +57,7 @@ PHRASES = {
         ("Drop me a smoke", "sumōku chōdai", "スモークちょうだい"),
         ("Smoke window", "mado ni sumōku", "窓にスモーク"),
         ("Rotate", "rōte", "ローテ"),
+        ("Watch behind", "ushiro chūi", "後ろ注意"),
         ("Save", "sēbu", "セーブ"),
     ]),
 }

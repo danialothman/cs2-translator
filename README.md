@@ -12,7 +12,7 @@ Real-time voice translation overlay for CS2 (Counter-Strike 2) that translates f
 - **Real-time** — audio is streamed as it plays, and each caption appears word by word a second or two behind the speaker
 - **Multi-language** — the model detects the spoken language automatically (Chinese, Japanese, Korean, Russian, Spanish, French, German, and more)
 - **Filtering** — drops lines the model invents over silence and noise, and most speech that is already English
-- **Callouts to say back** — when a teammate speaks Mandarin, Russian, Korean or Japanese, a small panel shows how to say ten common callouts in that language
+- **Callouts to say back** — when a teammate speaks Mandarin, Russian, Korean or Japanese, a small panel shows how to say common callouts in that language
 - **Desktop app with GUI** — settings window with audio device picker and live log panel
 - **Secure** — API key stored in Windows Credential Manager, not in files
 - **WASAPI loopback** — capture speaker/headphone output directly, no virtual cable needed
@@ -61,7 +61,7 @@ The overlay appears on top of your game showing timestamped translations. Drag i
 
 ### Callouts to say back
 
-Once the app has heard a few lines of Mandarin, Russian, Korean or Japanese, a second panel appears above the captions. It lists ten callouts in that language: the five player colours, "drop me a gun", "drop me a smoke", "smoke window", "rotate" and "save". Each has a spelling to read aloud and the native script. Drag the panel to move it, or untick **Show callouts to say back in a teammate's language** to hide it.
+Once the app has heard a few lines of Mandarin, Russian, Korean or Japanese, a second panel appears above the captions. It lists callouts in that language: the five player colours, "drop me a gun", "drop me a smoke", "smoke window", "rotate", "watch behind" and "save". Each has a spelling to read aloud and the native script. Drag the panel to move it, or untick **Show callouts to say back in a teammate's language** to hide it.
 
 The app tells these four languages apart by their script. It shows no panel for languages written in Latin letters, such as Spanish or Turkish. The phrases are a starting set and have not been checked by native speakers; corrections are welcome in `phrasebook.py`.
 
