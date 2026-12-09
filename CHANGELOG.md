@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here. The project follows [Semantic Versioning](https://semver.org/). release-please writes new entries from [Conventional Commits](https://www.conventionalcommits.org/); do not edit released entries by hand.
 
+## [2.2.1](https://github.com/danialothman/cs2-translator/compare/v2.2.0...v2.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* drop fewer real lines when the transcript comes and goes ([85f036b](https://github.com/danialothman/cs2-translator/commit/85f036bd7e4f08906e32f3b7633c6edd5ca5633e))
+
 ## [2.2.0](https://github.com/danialothman/cs2-translator/compare/v2.1.0...v2.2.0) (2026-12-09)
 
 
