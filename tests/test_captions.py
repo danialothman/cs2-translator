@@ -166,6 +166,46 @@ class StalledTranscript(unittest.TestCase):
         ], 50)
         self.assertEqual(texts(shown), ["Two.", "Three.", "Enemy coming long"])
 
+    def test_transcript_with_no_caption_ends_the_count(self):
+        shown, dropped = replay([
+            (1.0, "out", " Okay then."),
+            (6.0, "in", "let's go there"), (7.0, "in", " now yeah okay"),
+            (20.0, "out", " Come over here."),
+        ], 30, translate=lambda s: "TEXT MODEL")
+        self.assertEqual(shown, [])
+        self.assertEqual(dropped, ["Okay then.", "Come over here."])
+
+    def test_fresh_transcript_ends_the_stall(self):
+        shown, dropped = replay([
+            (0.0, "out", " Hm there."), (5.0, "out", " Line one."),
+            (12.0, "in", "let's go there now yeah okay"),
+            (25.0, "out", " Invented line."),
+        ], 35, translate=lambda s: "TEXT MODEL")
+        self.assertEqual(texts(shown), ["Line one."])
+        self.assertEqual(dropped, ["Hm there.", "Invented line."])
+
+    def test_late_answer_to_a_line_the_text_model_captioned_starts_nothing(self):
+        shown, dropped = replay([
+            (0.0, "in", "救我"), (12.0, "out", " Save me."), (20.0, "out", " Invented line."),
+        ], 30, translate=lambda s: "Save me!")
+        self.assertEqual(texts(shown), ["Save me!"])
+        self.assertEqual(dropped, ["Save me.", "Invented line."])
+
+    def test_english_in_a_stall_is_dropped_when_its_transcript_follows(self):
+        shown, dropped = replay([
+            (0.0, "out", " Hm there."), (5.0, "out", " Line one."),
+            (12.0, "out", " He is going B right now."), (13.0, "in", "He is going B right now."),
+        ], 22)
+        self.assertEqual(texts(shown), ["Line one."])
+        self.assertEqual(dropped, ["Hm there.", "He is going B right now."])
+
+    def test_line_shown_in_a_stall_is_not_captioned_again_by_a_very_late_transcript(self):
+        shown, _ = replay([
+            (0.0, "out", " Hm there."), (5.0, "out", " Line one."),
+            (20.0, "out", " They're planting B."), (27.5, "in", "他们在B点下包"),
+        ], 40, translate=lambda s: "DUPLICATE")
+        self.assertEqual(texts(shown), ["Line one.", "They're planting B."])
+
     def test_stall_ends_after_a_long_silence(self):
         shown, dropped = replay([
             (1.0, "out", " One."), (6.0, "out", " Two."), (60.0, "out", " Much later."),
