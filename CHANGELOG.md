@@ -2,6 +2,25 @@
 
 All notable changes to this project are listed here. The project follows [Semantic Versioning](https://semver.org/). release-please writes new entries from [Conventional Commits](https://www.conventionalcommits.org/); do not edit released entries by hand.
 
+## [2.2.0](https://github.com/danialothman/cs2-translator/compare/v2.1.0...v2.2.0) (2026-12-09)
+
+
+### Features
+
+* add "watch behind" to the callouts ([e77e0f0](https://github.com/danialothman/cs2-translator/commit/e77e0f01594fb9fd647cebb22e914a1e147b9728))
+* hide and show the callouts with a click ([59449fe](https://github.com/danialothman/cs2-translator/commit/59449fe5f7447eab7a11cb031ecc0fd5a70a804d))
+* show callouts to say back in a teammate's language ([3ee1620](https://github.com/danialothman/cs2-translator/commit/3ee16200d75eed9a1f6c3bcf6a9de1acebac87a8))
+
+
+### Bug Fixes
+
+* decide a caption with no transcript before the next one starts ([7816fad](https://github.com/danialothman/cs2-translator/commit/7816fadf796633ba2b008f39a8a4b05eedca2a21))
+* do not show the wrong language's callouts ([3a36743](https://github.com/danialothman/cs2-translator/commit/3a36743840270cb6593930ba89900c5a255e58c5))
+* end a stall on fresh transcript and wait for a trailing one in it ([ba920c3](https://github.com/danialothman/cs2-translator/commit/ba920c36bb76b5932198fb13f1a7310baf3d1b73))
+* keep captioning when the source transcript stalls ([2b2d1db](https://github.com/danialothman/cs2-translator/commit/2b2d1dbd64d3f77ba49a5991d354d358685414f7))
+* **overlay:** give the Callouts label its own row ([88e51e9](https://github.com/danialothman/cs2-translator/commit/88e51e947440bbb77f23dec3691f7a12d3b5707a))
+* tell a stalled transcript from an invented line ([953b49c](https://github.com/danialothman/cs2-translator/commit/953b49cf5ef57fdfe84a23a178a22d5a2151b312))
+
 ## [2.1.0](https://github.com/danialothman/cs2-translator/compare/v2.0.0...v2.1.0) (2026-12-05)
 
 
