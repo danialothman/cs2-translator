@@ -4,8 +4,11 @@ Overlay window for displaying captions
 """
 
 import tkinter as tk
+import tkinter.font as tkfont
 from collections import deque
 import time
+
+from phrasebook import PHRASES
 
 FADE_STEPS = 8
 FADE_STEP_MS = 30  # a fade takes about a quarter of a second
@@ -13,10 +16,13 @@ QUIET_MS = 1500  # how long after the last heard speech the activity mark stays
 
 
 class TranslationOverlay:
-    def __init__(self, parent, settings: dict):
+    def __init__(self, parent, settings: dict, on_phrases_toggled: callable = None):
         """Initialize the overlay as a Toplevel window."""
         self.root = tk.Toplevel(parent)
         self.settings = settings
+        self.language = None  # phrasebook language being spoken, if any
+        self.phrases_visible = settings.get("show_phrases", True)
+        self.on_phrases_toggled = on_phrases_toggled  # told when a click changes it
         self.captions = deque(maxlen=settings.get("max_captions", 5))
         self.partial = ""  # caption still being spoken, shown below the others
         self.leaving = ""  # a dropped partial caption while it fades out
@@ -94,6 +100,19 @@ class TranslationOverlay:
         self._position_window()
         self._drag_data = {"x": 0, "y": 0}
         self._add_initial_message()
+        self.phrases = PhrasePanel(self.root, settings, self.dim_color, self._click_phrases)
+        # A row above the captions, there once a language is heard: click its
+        # label to hide or show the callouts. The game has the keyboard, so
+        # this is done by mouse. It has its own row so it never covers a caption.
+        self.phrases_bar = tk.Frame(self.root, bg=bg_color)
+        self.phrases_button = tk.Label(
+            self.phrases_bar, font=(font_family, 9), bg=bg_color, fg=self.dim_color,
+            cursor="hand2",
+        )
+        self.phrases_button.pack(side=tk.RIGHT, padx=6)
+        self.phrases_button.bind("<Button-1>", self._click_phrases)
+        # A press that moves a little must not drag the window.
+        self.phrases_button.bind("<B1-Motion>", lambda event: "break")
 
     def _position_window(self):
         """Position the window at bottom center of screen."""
@@ -260,6 +279,31 @@ class TranslationOverlay:
                 self._add_initial_message()
         self.text_widget.see(tk.END)
 
+    def set_language(self, language: str | None):
+        """Offer callouts to say back in this language; None means none is known."""
+        self.language = language
+        self._refresh_phrases()
+
+    def set_phrases_visible(self, visible: bool):
+        self.phrases_visible = visible
+        self._refresh_phrases()
+
+    def _click_phrases(self, event=None):
+        self.set_phrases_visible(not self.phrases_visible)
+        if self.on_phrases_toggled:
+            self.on_phrases_toggled(self.phrases_visible)
+        return "break"  # a click here is not the start of a drag
+
+    def _refresh_phrases(self):
+        if not self.language:
+            self.phrases_bar.pack_forget()
+            self.phrases.show(None)
+            return
+        self.phrases_button.config(
+            text="Callouts ▾" if self.phrases_visible else "Callouts ▸")
+        self.phrases_bar.pack(side=tk.TOP, fill=tk.X, before=self.text_widget)
+        self.phrases.show(self.language if self.phrases_visible else None)
+
     def show(self):
         self.root.deiconify()
 
@@ -272,3 +316,83 @@ class TranslationOverlay:
         if self._quiet_job is not None:
             self.root.after_cancel(self._quiet_job)
         self.root.destroy()
+
+
+class PhrasePanel:
+    """A small window above the captions: callouts to say back to a teammate.
+
+    It is a child of the caption window, so it closes with it.
+    """
+
+    def __init__(self, overlay_root, settings: dict, dim_color: str, on_close: callable):
+        self.overlay_root = overlay_root
+        self.root = tk.Toplevel(overlay_root)
+        self.root.withdraw()
+        self.root.overrideredirect(True)
+        self.root.attributes("-topmost", True)
+        self.root.attributes("-alpha", settings.get("overlay_alpha", 0.8))
+        bg_color = settings.get("background_color", "black")
+        self.root.configure(bg=bg_color)
+        family = settings.get("font_family", "Segoe UI")
+        size = settings.get("font_size", 11)
+        self.font = tkfont.Font(family=family, size=size)
+        self.bold = tkfont.Font(family=family, size=size, weight="bold")
+        self.text_widget = tk.Text(
+            self.root, font=self.font, bg=bg_color, wrap=tk.NONE, relief=tk.FLAT,
+            padx=15, pady=10, borderwidth=0, highlightthickness=0,
+        )
+        self.text_widget.pack(expand=True, fill=tk.BOTH)
+        self.text_widget.config(state=tk.DISABLED, cursor="fleur")
+        self.text_widget.bindtags((self.text_widget, self.root, "all"))
+        self.text_widget.tag_configure("title", foreground=dim_color)
+        self.text_widget.tag_configure(
+            "english", foreground=settings.get("timestamp_color", "#FFD700"))
+        self.text_widget.tag_configure(
+            "say", foreground=settings.get("text_color", "#00FF00"), font=self.bold)
+        self.text_widget.tag_configure("native", foreground=dim_color)
+        self.root.bind("<Button-1>", self._start_move)
+        self.root.bind("<B1-Motion>", self._on_move)
+        close = tk.Label(
+            self.root, text="✕", font=(family, 9), bg=bg_color, fg=dim_color, cursor="hand2",
+        )
+        close.place(relx=1.0, rely=0.0, anchor="ne", x=-6, y=2)
+        close.bind("<Button-1>", on_close)
+        close.bind("<B1-Motion>", lambda event: "break")  # not the start of a drag
+        self._drag = (0, 0)
+        self._placed = False  # the user may have dragged it; do not move it back
+
+    def show(self, language: str | None):
+        if language not in PHRASES:
+            self.root.withdraw()
+            return
+        name, phrases = PHRASES[language]
+        gap = 24
+        say_at = max(self.font.measure(english) for english, _, _ in phrases) + gap
+        native_at = say_at + max(self.bold.measure(say) for _, say, _ in phrases) + gap
+        width = native_at + max(self.font.measure(native) for _, _, native in phrases) + 30
+        height = (len(phrases) + 1) * self.font.metrics("linespace") + 24
+        self.text_widget.config(state=tk.NORMAL, tabs=(say_at, native_at))
+        self.text_widget.delete(1.0, tk.END)
+        self.text_widget.insert(tk.END, f"Say it in {name}", "title")
+        for english, say, native in phrases:
+            self.text_widget.insert(tk.END, f"\n{english}\t", "english")
+            self.text_widget.insert(tk.END, f"{say}\t", "say")
+            self.text_widget.insert(tk.END, native, "native")
+        self.text_widget.config(state=tk.DISABLED)
+        if self._placed:
+            self.root.geometry(f"{width}x{height}")
+        else:
+            # Just above the captions, or below them when there is no room.
+            x = self.overlay_root.winfo_x()
+            y = self.overlay_root.winfo_y() - height - 8
+            if y < 0:
+                y = self.overlay_root.winfo_y() + self.overlay_root.winfo_height() + 8
+            self.root.geometry(f"{width}x{height}+{x}+{y}")
+            self._placed = True
+        self.root.deiconify()
+
+    def _start_move(self, event):
+        self._drag = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
+
+    def _on_move(self, event):
+        self.root.geometry(f"+{event.x_root - self._drag[0]}+{event.y_root - self._drag[1]}")

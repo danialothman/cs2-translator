@@ -14,6 +14,7 @@ from config_manager import load_settings, save_settings, load_api_key, save_api_
 from audio_capture import list_audio_devices, AudioCaptureThread
 from translator import PRICE_PER_MINUTE, RealtimeEngine, TranslatorThread
 from overlay import TranslationOverlay
+from phrasebook import PHRASES, LanguageTracker
 from version import __version__
 
 # Audio slices (200 ms each) waiting to be sent. Kept small so captions stay
@@ -39,7 +40,7 @@ class SettingsWindow:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title(f"CS2 Voice Translator v{__version__}")
-        self.root.geometry("460x560")
+        self.root.geometry("460x590")
         self.root.resizable(False, True)
 
         self.settings = load_settings()
@@ -92,6 +93,13 @@ class SettingsWindow:
             text=f"Costs about ${PRICE_PER_MINUTE * 60:.2f} per hour while translating, silence included.",
             foreground="gray",
             font=("Segoe UI", 8),
+        ).pack(anchor="w", padx=12, pady=(8, 0))
+
+        # ─ Callout phrases ─
+        self.show_phrases_var = tk.BooleanVar(value=self.settings.get("show_phrases", True))
+        ttk.Checkbutton(
+            self.root, text="Show callouts to say back in a teammate's language",
+            variable=self.show_phrases_var, command=self._toggle_phrases,
         ).pack(anchor="w", padx=12, pady=(8, 0))
 
         # ─ Start / Stop ─
@@ -213,6 +221,24 @@ class SettingsWindow:
         else:
             self._start()
 
+    def _toggle_phrases(self):
+        self.settings["show_phrases"] = self.show_phrases_var.get()
+        try:
+            save_settings(self.settings)
+        except OSError as e:
+            logging.error("Could not save settings: %s", e)
+        if self.overlay:
+            self.overlay.set_phrases_visible(self.show_phrases_var.get())
+
+    def _phrases_clicked(self, visible: bool):
+        """The callouts were hidden or shown by a click on the overlay."""
+        self.show_phrases_var.set(visible)
+        self.settings["show_phrases"] = visible
+        try:
+            save_settings(self.settings)
+        except OSError as e:
+            logging.error("Could not save settings: %s", e)
+
     def _start(self):
         api_key = self.api_key_var.get().strip()
         if not api_key:
@@ -238,7 +264,7 @@ class SettingsWindow:
         # old, set event, so they exit and cannot feed the new session.
         stop_event = threading.Event()
         audio_queue = queue.Queue(maxsize=AUDIO_QUEUE_SIZE)
-        overlay = TranslationOverlay(self.root, self.settings)
+        overlay = TranslationOverlay(self.root, self.settings, self._phrases_clicked)
         self.stop_event = stop_event
         self.overlay = overlay
 
@@ -259,6 +285,21 @@ class SettingsWindow:
         def on_error(message):
             post(self._show_error, message)
 
+        tracker = LanguageTracker()
+
+        def show_language(language):
+            if language:
+                logging.info("Heard %s", PHRASES[language][0])
+            overlay.set_language(language)  # None: what was heard turned out not to be it
+
+        def on_event(kind, delta):
+            if kind != "in":
+                return
+            # Transcript text means speech was heard, even if it gets no caption.
+            post(overlay.heard)
+            if tracker.add(delta):  # only this, the engine's thread, uses the tracker
+                post(show_language, tracker.language)
+
         self.capture_thread = AudioCaptureThread(
             device_index=device["index"],
             output_queue=audio_queue,
@@ -273,8 +314,7 @@ class SettingsWindow:
                 api_key,
                 on_caption=lambda text: post(overlay.add_caption, text),
                 on_partial=lambda text: post(overlay.set_partial, text),
-                # Transcript text means speech was heard, even if it gets no caption.
-                on_event=lambda kind, delta: post(overlay.heard) if kind == "in" else None,
+                on_event=on_event,
             ),
             input_queue=audio_queue,
             on_error=on_error,

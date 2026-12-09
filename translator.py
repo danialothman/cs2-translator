@@ -37,6 +37,18 @@ MAX_CAPTION_CHARS = 200
 # shortly before or during the caption. Text with no transcript near it is
 # invented.
 SUPPORT_SECONDS = 8.0
+# A caption that ends with no transcript waits this long after its last word,
+# or until the next caption starts: a transcript that trails it can still show
+# that it was English.
+HOLD_SECONDS = 3.0
+# The transcript sometimes stops for a minute or more while the translation
+# carries on. A caption with no transcript is dropped; a separate one after it,
+# within this long, means the transcript has stalled. Captions that start
+# within this long of the last one shown that way are shown without it.
+STALL_SECONDS = 30.0
+# The transcript of a caption shown without one can still turn up this much
+# later. It is not sent to the text model, or the line would be captioned twice.
+ECHO_SECONDS = 15.0
 TAIL_SECONDS = 6.0  # a transcript can trail its caption by this long
 # The model sometimes transcribes a short line and never translates it. After
 # this long with no translation, the transcript goes to a text model instead.
@@ -184,6 +196,16 @@ class CaptionBuilder:
         # Time of the last transcript text sent to the text model. Model output
         # with no newer transcript is a late answer to the same line.
         self.answered_at = float("-inf")
+        # Captions that ended with no transcript and are waiting for one:
+        # (text, time started, time of the last word, time ended).
+        self.waiting = deque()
+        # (start, last word) of the captions dropped for having no transcript.
+        # A separate caption after them is the sign of a stalled transcript.
+        self.unbacked = None
+        self.stalled_at = float("-inf")  # when a caption was last shown without one
+        # Transcript text up to this time belongs to a caption already decided.
+        self.tail_until = float("-inf")
+        self.echo_until = float("-inf")  # see ECHO_SECONDS
         self.shown = ""
 
     def _show(self, text: str) -> None:
@@ -196,18 +218,29 @@ class CaptionBuilder:
         text = self.text.strip()
         source = self._source()
         dropped = self._answered() or is_english(source, text) or repeats_source(source, text)
-        if self._supported() and not dropped:
+        # With the transcript stalled there is nothing to test the caption against.
+        if (self._supported() and not dropped) or (not self._supported() and self._stalled()):
             self._show(text)
         elif self.shown:
             self._show("")  # more transcript arrived and it turned out to be English
 
-    def _source(self) -> str:
-        """Source transcript text from around the current caption."""
-        since = self.started - SUPPORT_SECONDS
+    def _source(self, started: float = None) -> str:
+        """Source transcript text from around a caption (the current one by default)."""
+        since = (self.started if started is None else started) - SUPPORT_SECONDS
         return "".join(delta for at, delta in self.inputs if at >= since).strip()
 
-    def _supported(self) -> bool:
-        return bool(self.inputs) and self.inputs[-1][0] >= self.started - SUPPORT_SECONDS
+    def _supported(self, started: float = None) -> bool:
+        since = (self.started if started is None else started) - SUPPORT_SECONDS
+        return bool(self.inputs) and self.inputs[-1][0] >= since
+
+    def _stalled(self, started: float = None) -> bool:
+        """The transcript had stopped when this caption began.
+
+        Measured from the caption's start, so a line that begins during a
+        stall is not dropped for taking a while to say.
+        """
+        started = self.started if started is None else started
+        return started - self.stalled_at <= STALL_SECONDS
 
     def _answered(self) -> bool:
         """The text model already captioned the transcript this caption rests on."""
@@ -217,7 +250,13 @@ class CaptionBuilder:
         logger.info("Filtered %s: %s", why, text)
         if self.on_filtered:
             self.on_filtered(text)
-        self._show("")
+        if not self.text:  # a later caption may already be showing
+            self._show("")
+
+    def _emit(self, label: str, text: str) -> None:
+        logger.info("%s: %s", label, text)
+        self.shown = ""  # the caption replaces the partial line
+        self.on_caption(text)
 
     def add_input(self, delta: str = "") -> None:
         """Add source-language transcript text."""
@@ -232,10 +271,17 @@ class CaptionBuilder:
         if now - self.last_output <= TAIL_SECONDS:
             recent = "".join(d for t, d in self.inputs if t >= now - TAIL_SECONDS).rstrip()
             tail = bool(recent) and recent[-1] not in SENTENCE_END
+        # So is the late transcript of a caption that ended without one.
+        tail = tail or bool(self.waiting) or now <= self.tail_until
+        if not tail and delta.strip():
+            # Fresh transcript: it is working, so the next caption without one
+            # is an invented line again, not a stalled transcript.
+            self.unbacked = None
+            self.stalled_at = float("-inf")
         self.inputs.append((now, delta))
         # Text that starts while the model is quiet may never be translated.
         quiet = not self.text and now - self.last_output > PAUSE_SECONDS
-        if self.untranslated or (quiet and not tail):
+        if self.untranslated or (quiet and not tail and now > self.echo_until):
             self.untranslated += delta
         if self.text:
             self._show_partial()
@@ -243,8 +289,11 @@ class CaptionBuilder:
     def add_output(self, delta: str) -> None:
         now = self.clock()
         if self.text and now - self.last_output > PAUSE_SECONDS:
-            self.finish()
+            self._cut()
         if not self.text:
+            # Decide the captions before this one first: transcript from here
+            # on belongs to this one, and captions must come out in order.
+            self._settle(flush=True)
             self.started = now
         self.untranslated = ""
         self.text += delta
@@ -254,30 +303,96 @@ class CaptionBuilder:
         ended = stripped and stripped[-1] in SENTENCE_END
         too_long = len(self.text) >= MAX_CAPTION_CHARS and delta.startswith(" ")
         if ended or too_long:
-            self.finish()
+            self._cut()
 
     def tick(self) -> None:
         """Finish the caption if the speaker has paused. Call it regularly."""
         now = self.clock()
         if self.text and now - self.last_output > PAUSE_SECONDS:
-            self.finish()
+            self._cut()
+        self._settle()
         if self.untranslated and now - self.inputs[-1][0] > UNTRANSLATED_SECONDS:
             self._translate_transcript()
 
     def finish(self) -> None:
+        """End the caption being spoken and decide every caption still waiting."""
+        self._cut()
+        self._settle(flush=True)
+
+    def _cut(self) -> None:
+        """End the caption being spoken."""
         text, self.text = self.text.strip(), ""
         if not text:
             return
-        if not self._supported() or is_hallucination(text):
+        now = self.clock()
+        if is_hallucination(text):
             self._drop("hallucination", text)
-        elif self._answered():
+        elif self._supported():
+            self._decide(text, self.started)
+        else:
+            # Even in a stall it waits: a transcript may yet show it was English.
+            # Its text stays on screen as the partial line meanwhile.
+            self.waiting.append((text, self.started, self.last_output, now))
+
+    def _decide(self, text: str, started: float) -> None:
+        """Show or drop a caption that has a transcript."""
+        # The transcript is working, so whatever had none before was invented.
+        self.unbacked = None
+        self.stalled_at = float("-inf")
+        if self._answered():
             self._drop("already translated", text)
-        elif is_english(self._source(), text):
+        elif is_english(self._source(started), text):
             self._drop("English", text)
         else:
-            logger.info("Translation: %s", text)
-            self.shown = ""  # the caption replaces the partial line
-            self.on_caption(text)
+            self._emit("Translation", text)
+
+    def _settle(self, flush: bool = False) -> None:
+        """Decide the captions that ended with no transcript."""
+        now = self.clock()
+        while self.waiting:
+            text, started, spoken, ended = self.waiting[0]
+            # Transcript that came after the caption ended. It can show the
+            # speech was English, but not that the caption was real: it may
+            # belong to the next line.
+            late = "".join(delta for at, delta in self.inputs if at >= ended).strip()
+            if not flush:
+                ready = spoken + HOLD_SECONDS
+                if late:  # give it a moment to finish
+                    ready = max(ready, min(self.inputs[-1][0] + 1.0, spoken + 2 * HOLD_SECONDS))
+                if now < ready:
+                    return
+            self.waiting.popleft()
+            if late and is_english(late, text):
+                self._drop("English", text)
+                continue
+            if not late and self._answered() and started - self.answered_at <= 2 * SUPPORT_SECONDS:
+                # The model's own late answer to a line the text model captioned.
+                self._drop("already translated", text)
+                continue
+            # One caption with no transcript is taken for an invented line,
+            # and so is the next sentence of the same utterance. A separate
+            # caption after it, or text that keeps coming, is a stalled
+            # transcript: real speech.
+            first = self.unbacked
+            if first and spoken - first[1] > STALL_SECONDS:
+                first = None
+            separate = first and (
+                started - first[1] >= PAUSE_SECONDS or spoken - first[0] >= SUPPORT_SECONDS)
+            if separate or self._stalled(started):
+                self.unbacked = None
+                self.stalled_at = now
+                self.tail_until = max(self.tail_until, spoken + TAIL_SECONDS)
+                self.echo_until = max(self.echo_until, spoken + ECHO_SECONDS)
+                self._emit("Translation (no transcript)", text)
+                continue
+            self._drop("hallucination", text)
+            if late:
+                # The transcript works. Leave the line to the text model, as
+                # for any transcript the model gave no translation for.
+                self.unbacked = None
+                self.untranslated = late
+            else:
+                self.unbacked = (first[0] if first else started, spoken)
 
     def _translate_transcript(self) -> None:
         """Caption speech the model transcribed and then gave no translation for."""

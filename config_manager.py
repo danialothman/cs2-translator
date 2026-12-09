@@ -30,6 +30,7 @@ DEFAULTS = {
     "text_color": "#00FF00",
     "timestamp_color": "#FFD700",
     "background_color": "black",
+    "show_phrases": True,
 }
 
 
